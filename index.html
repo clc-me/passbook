@@ -2,7 +2,7 @@
 <html lang="en" style="background:#000">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Passbook</title>
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -49,7 +49,7 @@
   --warn: #ff5a6e;
   color-scheme: dark;
 }
-html { background: #000; font-size: 14px; scroll-padding-top: env(safe-area-inset-top, 0px); }
+html { background: #000; font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0;
   background: var(--bg);
@@ -100,8 +100,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .msg.error::before { content: "!"; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; background: var(--warn); color: #ffffff; margin-right: 6px; font-weight: 700; }
 .empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; }
 .note { color: var(--muted); font-size: 0.85rem; margin: 0; }
-.step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 0.8rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
-.file-btn .step-num { background: #ffffff; color: var(--accent); }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #ffffff; color: #111111; font-size: 0.8rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
+.file-btn .step-num { background: #ffffff; color: #111111; }
 .file-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
 .pass-img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; background: #ffffff; align-self: start; cursor: pointer; }
@@ -116,6 +116,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .pass-overlay .pass-actions button { width: 100%; min-height: 60px; padding: 0 16px; border-radius: 10px; display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; gap: 8px; font-size: 1.15rem; }
 .pass-overlay button.done-btn { background: var(--accent); color: var(--accent-fg); border: none; font-weight: 700; }
 .pass-overlay button.close-x { color: #111111; background: #e6e6e6; border: 1px solid #bcbcbc; }
+input, select, textarea { font-size: 16px !important; }
 .date-row { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr; gap: 8px; }
 .date-row select, .date-row input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; padding: 12px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
@@ -155,11 +156,12 @@ header.stack { margin-bottom: -8px; }
 .undo-chip { display: inline; font-style: normal; font-weight: 700; font-size: 0.72em; text-transform: uppercase; padding: 0 7px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); line-height: 1.25; vertical-align: 1px; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 button.file-btn { border: none; font: inherit; }
-.cam-overlay { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
-.cam-overlay video { width: 100%; max-width: 420px; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #000; }
+.cam-overlay { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.cam-overlay video { width: 100%; max-width: 420px; max-height: 58vh; max-height: 58svh; object-fit: contain; border-radius: 12px; background: #000; }
 .cam-wrap { position: relative; width: 100%; max-width: 420px; }
 .cam-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70%; aspect-ratio: 1 / 1; border: 3px solid #ffffff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); pointer-events: none; box-sizing: border-box; }
-.cam-status { color: #ffffff; margin: 0; font-size: 0.95rem; text-align: center; }
+.cam-status { color: #ffffff; margin: 0; font-size: 0.9rem; max-width: 420px; text-align: center; }
+.cam-torch { min-height: 46px; padding: 10px 28px; border-radius: 12px; border: 2px solid #ffffff; background: transparent; color: #ffffff; font-weight: 700; text-transform: uppercase; }
 .cam-cancel { min-height: 46px; padding: 10px 28px; border-radius: 12px; border: none; background: #e6e6e6; color: #111111; font-weight: 700; text-transform: uppercase; }
 </style>
 </head>
@@ -515,7 +517,13 @@ button.file-btn { border: none; font: inherit; }
     wrap.appendChild(video);
     wrap.appendChild(frame);
     ov.appendChild(wrap);
+    var torchBtn = document.createElement("button");
+    torchBtn.type = "button";
+    torchBtn.className = "cam-torch";
+    torchBtn.textContent = "Flashlight: off";
+    torchBtn.hidden = true;
     ov.appendChild(status);
+    ov.appendChild(torchBtn);
     ov.appendChild(cancel);
     document.body.appendChild(ov);
     camOv = ov;
@@ -536,6 +544,19 @@ button.file-btn { border: none; font: inherit; }
           } catch (e) {}
         }
         focusMode("continuous");
+        try {
+          var tc = track.getCapabilities ? track.getCapabilities() : {};
+          if (tc.torch) {
+            var torchOn = false;
+            torchBtn.hidden = false;
+            torchBtn.addEventListener("click", function () {
+              torchOn = !torchOn;
+              track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
+                torchBtn.textContent = "Flashlight: " + (torchOn ? "on" : "off");
+              }).catch(function () { torchOn = !torchOn; });
+            });
+          }
+        } catch (e) {}
         video.addEventListener("click", function () {
           focusMode("single-shot");
           setTimeout(function () { focusMode("continuous"); }, 1200);
