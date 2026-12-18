@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Passbook</title>
+<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR card by taking a photo of it, set the expiration date, then tap Done each time you use it. Data is saved on this device only.">
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --fg: #000000;
+  --muted: #4a4a4a;
+  --accent: #c8102e;
+  --accent-fg: #ffffff;
+  --line: #d6d6d6;
+  --dot: #d6d6d6;
+  --warn: #c8102e;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000;
+    --surface: #141414;
+    --fg: #ffffff;
+    --muted: #b8b8b8;
+    --accent: #c8102e;
+    --accent-fg: #ffffff;
+    --line: #333333;
+    --dot: #3d3d3d;
+    --warn: #ff5a6e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #141414;
+  --fg: #ffffff;
+  --muted: #b8b8b8;
+  --accent: #c8102e;
+  --accent-fg: #ffffff;
+  --line: #333333;
+  --dot: #3d3d3d;
+  --warn: #ff5a6e;
+  color-scheme: dark;
+}
+html { font-size: 17px; scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
+  padding-block: 8px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+.wrap { max-width: 520px; margin: 0 auto; display: grid; gap: 10px; }
+h1 { font-size: min(calc((100vw - 32px) / 5.4), 4.2rem); margin: 0; white-space: nowrap; text-align: center; text-transform: uppercase; color: var(--accent); }
+h2 { font-size: 1.05rem; margin: 0; color: var(--accent); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.stack { display: grid; gap: 12px; }
+label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+button {
+  font: inherit; text-transform: uppercase; min-height: 44px; padding: 10px 16px; cursor: pointer;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg);
+}
+button.used {
+  flex: 1; min-height: 60px; border: none; font-size: 1.15rem; font-weight: 700;
+  background: var(--accent); color: var(--accent-fg);
+}
+button.small { min-height: 36px; padding: 6px 12px; font-size: 0.875rem; }
+button.danger { color: var(--warn); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.name { font-weight: 700; font-size: 1.35rem; min-width: 0; overflow-wrap: anywhere; color: var(--accent); }
+.name-wrap { min-width: 0; }
+.exp { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+.count { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; font-size: 0.9rem; }
+.count input { width: 4.2rem; box-sizing: border-box; padding: 4px 6px; font: inherit; font-size: 1.2rem; font-weight: 700; text-align: center; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.dot { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--dot); }
+.dot.on { background: var(--accent); }
+.actions { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.warn { color: var(--warn); font-weight: 600; margin: 0; font-size: 0.9rem; }
+.msg { font-size: 0.9rem; color: var(--muted); margin: 0; min-height: 1.3em; }
+.msg.error { color: var(--warn); font-weight: 700; }
+.msg.error::before { content: "!"; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; background: var(--warn); color: #ffffff; margin-right: 6px; font-weight: 700; }
+.empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; }
+.note { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.file-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 56px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 1.05rem; cursor: pointer; text-transform: uppercase; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.pass-img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; background: #ffffff; align-self: start; cursor: pointer; }
+.pass-overlay { position: fixed; inset: 0; z-index: 50; background: #ffffff; color: #111111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; box-sizing: border-box; padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.pass-sheet { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pass-big { width: min(86vw, 360px); height: auto; background: #ffffff; }
+.pass-hint { color: #555555; font-size: 0.9rem; margin: 0; text-align: center; }
+.pass-hint p { margin: 0; }
+.btn-chip { text-transform: uppercase; display: inline-block; background: var(--accent); color: var(--accent-fg); border-radius: 999px; padding: 1px 10px; font-size: 0.85em; font-weight: 700; line-height: 1.5; vertical-align: 1px; }
+.close-chip { background: #e6e6e6; color: #111111; border: 1px solid #bcbcbc; }
+.pass-overlay .pass-actions { margin-top: auto; display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.pass-overlay .pass-actions button { width: 100%; min-height: 60px; padding: 0 16px; border-radius: 10px; display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; gap: 8px; font-size: 1.15rem; }
+.pass-overlay button.done-btn { background: var(--accent); color: var(--accent-fg); border: none; font-weight: 700; }
+.pass-overlay button.close-x { color: #111111; background: #e6e6e6; border: 1px solid #bcbcbc; }
+.date-row { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr; gap: 8px; }
+.date-row select, .date-row input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; padding: 12px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.fine { display: grid; gap: 4px; font-size: 0.85em; font-weight: 400; font-style: italic; color: var(--muted); }
+.fine p { margin: 0; }
+.card-block { padding-top: 4px; }
+.side-col { display: flex; flex-direction: column; gap: 8px; width: 7.5rem; }
+.side-col button { width: 100%; min-height: 44px; }
+.add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#list-title { font-size: 1.96rem; margin-top: 16px; margin-bottom: -12px; }
+#add-title { font-size: 1.6rem; margin-bottom: -8px; }
+header.stack { margin-bottom: -8px; }
+.info-btn { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+.info-btn .ico-x { display: none; }
+.info-btn.open .ico-x { display: block; }
+.info-btn.open .ico-i { display: none; }
+.info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="stack">
+    <h1>Passbook</h1>
+  </header>
+
+  <section class="panel stack" aria-labelledby="add-title">
+    <div class="add-head">
+      <h2 id="add-title">Add a pass</h2>
+      <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <div id="info-pop" class="info-pop" hidden></div>
+    </div>
+    <form id="add-form" class="stack" autocomplete="off">
+      <div>
+        <label for="exp-month">Expiration date</label>
+        <div class="date-row">
+          <select id="exp-month" aria-label="Expiration month"></select>
+          <select id="exp-day" aria-label="Expiration day"></select>
+          <input id="exp-year" type="text" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Expiration year">
+        </div>
+      </div>
+      <label class="file-btn" for="photo">Scan the card</label>
+      <ol class="note steps">
+        <li>Hold the card within frame.</li>
+        <li>Tap the screen to focus.</li>
+        <li>Take a photo.</li>
+      </ol>
+      <div class="fine">
+        <p>Your pass will be added automatically.</p>
+        <p>Each pass has 10 uses.</p>
+        <p>Your passes are saved on this device.</p>
+        <p>There is no administrator,</p>
+        <p>so no one can see your passes...</p>
+        <p>...or recover them for you.</p>
+      </div>
+      <p class="msg" id="add-msg" role="status" aria-live="polite"></p>
+      <input id="photo" class="visually-hidden" type="file" accept="image/*" capture="environment">
+    </form>
+  </section>
+
+  <section class="stack" aria-labelledby="list-title">
+    <h2 id="list-title">My Passes</h2>
+    <ol class="note steps">
+      <li>Tap the QR code.</li>
+      <li>Scan to redeem.</li>
+      <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
+    </ol>
+    <div class="fine"><p>If DONE was tapped by mistake, use UNDO. Tap DONE only after the gate has scanned the pass, because the gate can't tell this page it was used.</p></div>
+    <div id="list" class="stack"></div>
+  </section>
+</div>
+
+<!-- QR reader library (jsQR 1.4.0), loaded from a CDN. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+(function () {
+  document.documentElement.setAttribute("data-theme", "dark");
+  var KEY = "parkingPasses.v1";
+  var CARD_NAME = "Parking Pass";
+  var TOTAL = 10;
+  var armedId = null;
+  var armedTimer = null;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(cards)); } catch (e) { /* storage blocked: page still works this visit */ }
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  var cards = load();
+  var list = document.getElementById("list");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function openPass(c) {
+    if (!c.img) return;
+    var ov = document.createElement("div");
+    ov.className = "pass-overlay";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-label", c.name);
+    var sheet = el("div", "pass-sheet");
+    var big = el("img", "pass-big");
+    big.src = c.img;
+    big.alt = "QR code for " + c.name;
+    sheet.appendChild(big);
+    var hint = el("div", "pass-hint");
+    hint.innerHTML = '<p>Tap <span class="btn-chip">DONE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span> to redeem</p><p>Tap <span class="btn-chip close-chip">CLOSE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span> to go back</p>';
+    sheet.appendChild(hint);
+    var done = el("button", "done-btn");
+    done.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    done.setAttribute("aria-label", "Done");
+    done.appendChild(document.createTextNode(" Done"));
+    done.type = "button";
+    done.disabled = c.left === 0;
+    done.addEventListener("click", function () {
+      c.left = Math.max(0, c.left - 1);
+      save(); render(); shut();
+    });
+    var actions = el("div", "pass-actions");
+    actions.appendChild(done);
+    var close = el("button", "small close-x");
+    close.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+    close.setAttribute("aria-label", "Close");
+    close.appendChild(document.createTextNode(" Close"));
+    close.type = "button";
+    actions.appendChild(close);
+    ov.appendChild(sheet);
+    ov.appendChild(actions);
+    function shut() {
+      document.removeEventListener("keydown", onKey);
+      ov.parentNode && ov.parentNode.removeChild(ov);
+    }
+    function onKey(e) { if (e.key === "Escape") shut(); }
+    close.addEventListener("click", shut);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(ov);
+    close.focus();
+  }
+
+  function expKey(c) {
+    var m = /^Expires (\w+) (\d+), (\d{4})$/.exec(c.exp || "");
+    if (!m) return Infinity;
+    var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    return Number(m[3]) * 10000 + (months.indexOf(m[1]) + 1) * 100 + Number(m[2]);
+  }
+
+  function render() {
+    list.textContent = "";
+    if (!cards.length) {
+      list.appendChild(el("p", "empty", "No passes yet. Add your first one above."));
+      return;
+    }
+    cards.slice().sort(function (a, b) { return expKey(a) - expKey(b); }).forEach(function (c) {
+      var panel = el("article", "panel card-block stack");
+
+      var head = el("div", "card-head");
+      var nameWrap = el("div", "name-wrap");
+      nameWrap.appendChild(el("div", "name", CARD_NAME));
+      if (c.exp) nameWrap.appendChild(el("div", "exp", c.exp.replace(/^Expires (\w+) (\d+), (\d{4})$/, function (m, mo, d, y) { return "EXP. " + (mo.length <= 4 ? mo : mo.slice(0, 3)) + " " + d + ", " + y; })));
+      head.appendChild(nameWrap);
+      var count = el("div", "count");
+      var numIn = document.createElement("input");
+      numIn.type = "number";
+      numIn.min = "0";
+      numIn.max = String(TOTAL);
+      numIn.inputMode = "numeric";
+      numIn.value = String(c.left);
+      numIn.setAttribute("aria-label", "Uses left on " + c.name);
+      numIn.addEventListener("input", function () {
+        var n = parseInt(numIn.value, 10);
+        if (isNaN(n)) return;
+        c.left = Math.max(0, Math.min(TOTAL, n));
+        save();
+      });
+      numIn.addEventListener("change", function () {
+        var n = parseInt(numIn.value, 10);
+        if (isNaN(n)) n = c.left;
+        c.left = Math.max(0, Math.min(TOTAL, n));
+        save(); render();
+      });
+      count.appendChild(numIn);
+      count.appendChild(document.createTextNode(" of " + TOTAL + " left"));
+      head.appendChild(count);
+      panel.appendChild(head);
+
+      if (c.img) {
+        var pic = el("img", "pass-img");
+        pic.src = c.img;
+        pic.alt = "QR code for " + c.name;
+        pic.tabIndex = 0;
+        pic.setAttribute("role", "button");
+        pic.addEventListener("click", function () { openPass(c); });
+        panel.appendChild(pic);
+      }
+
+      var dots = el("div", "dots");
+      dots.setAttribute("aria-hidden", "true");
+      for (var i = 0; i < TOTAL; i++) {
+        dots.appendChild(el("span", i < c.left ? "dot on" : "dot"));
+      }
+      panel.appendChild(dots);
+
+      if (c.left > 0 && c.left <= 2) {
+        panel.appendChild(el("p", "warn", "Only " + c.left + " left"));
+      }
+      if (c.left === 0) {
+        panel.appendChild(el("p", "warn", "This pass is used up"));
+      }
+
+      var actions = el("div", "actions");
+      var used = el("button", "used", c.left === 0 ? "No uses left" : "Done");
+      used.type = "button";
+      used.disabled = c.left === 0;
+      if (c.left > 0) used.insertAdjacentHTML("beforeend", '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="margin-left:8px;vertical-align:-3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      used.setAttribute("aria-label", "Mark " + c.name + " as done, " + Math.max(0, c.left - 1) + " left");
+      used.addEventListener("click", function () {
+        c.left = Math.max(0, c.left - 1);
+        save(); render();
+      });
+      actions.appendChild(used);
+
+      var side = el("div", "side-col");
+      var undo = el("button", "small", "Undo");
+      undo.type = "button";
+      undo.disabled = c.left >= TOTAL;
+      undo.addEventListener("click", function () {
+        c.left = Math.min(TOTAL, c.left + 1);
+        save(); render();
+      });
+      side.appendChild(undo);
+
+      var remove = el("button", "small danger", armedId === c.id ? "Tap again to remove" : "Remove");
+      remove.type = "button";
+      remove.addEventListener("click", function () {
+        if (armedId === c.id) {
+          armedId = null;
+          cards = cards.filter(function (x) { return x.id !== c.id; });
+          save(); render();
+        } else {
+          armedId = c.id;
+          clearTimeout(armedTimer);
+          armedTimer = setTimeout(function () { armedId = null; render(); }, 4000);
+          render();
+        }
+      });
+      side.appendChild(remove);
+      actions.appendChild(side);
+
+      panel.appendChild(actions);
+      list.appendChild(panel);
+    });
+  }
+
+  var form = document.getElementById("add-form");
+  var msg = document.getElementById("add-msg");
+  var photo = document.getElementById("photo");
+
+  new MutationObserver(function () {
+    var t = msg.textContent;
+    msg.classList.toggle("error", /^(Couldn|Enter the )/.test(t));
+  }).observe(msg, { childList: true, characterData: true, subtree: true });
+
+  (function () {
+    var infoBtn = document.getElementById("info-btn");
+    var pop = document.getElementById("info-pop");
+    var fine = document.querySelector("#add-form .fine");
+    if (fine) pop.appendChild(fine);
+    infoBtn.addEventListener("click", function () {
+      var open = pop.hidden;
+      pop.hidden = !open;
+      infoBtn.setAttribute("aria-expanded", String(open));
+      infoBtn.classList.toggle("open", open);
+    });
+  })();
+
+  photo.addEventListener("change", function () {
+    var file = photo.files && photo.files[0];
+    photo.value = "";
+    if (!file) return;
+    if (!expiryText()) {
+      msg.textContent = "Enter the expiration date first.";
+      return;
+    }
+    msg.textContent = "Reading the code...";
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var canvas = document.createElement("canvas");
+        var scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        var ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var found = (typeof jsQR === "function") ? jsQR(data.data, data.width, data.height) : null;
+        if (found && found.data) {
+          addPass(found.data, true, warpThumb(img, found.location, canvas.width / img.width));
+        } else {
+          msg.textContent = "Couldn't find a QR code in that photo. Retake it closer, with the whole code in frame.";
+        }
+      } catch (e) {
+        msg.textContent = "Couldn't read that photo. Try again.";
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      msg.textContent = "Couldn't open that photo. Try again.";
+    };
+    img.src = url;
+  });
+
+  function expiryText() {
+    var mo = document.getElementById("exp-month").value;
+    var dy = document.getElementById("exp-day").value;
+    var yr = document.getElementById("exp-year").value;
+    if (!mo || !dy || !/^\d{4}$/.test(yr)) return "";
+    var d = new Date(Number(yr), Number(mo) - 1, Number(dy));
+    return "Expires " + d.toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  }
+
+  function warpThumb(img, loc, cs) {
+    if (!loc) {
+      var whole = document.createElement("canvas");
+      whole.width = img.width; whole.height = img.height;
+      whole.getContext("2d").drawImage(img, 0, 0);
+      try { return whole.toDataURL("image/jpeg", 0.85); } catch (e) { return ""; }
+    }
+    var N = 420, M = 30, S = 360;
+    var src = document.createElement("canvas");
+    src.width = img.width; src.height = img.height;
+    var sctx = src.getContext("2d", { willReadFrequently: true });
+    sctx.drawImage(img, 0, 0);
+    var sd = sctx.getImageData(0, 0, src.width, src.height).data;
+    var P = function (p) { return { x: p.x / cs, y: p.y / cs }; };
+    var A = P(loc.topLeftCorner), B = P(loc.topRightCorner), C = P(loc.bottomRightCorner), D = P(loc.bottomLeftCorner);
+    var dx1 = B.x - C.x, dx2 = D.x - C.x, dx3 = A.x - B.x + C.x - D.x;
+    var dy1 = B.y - C.y, dy2 = D.y - C.y, dy3 = A.y - B.y + C.y - D.y;
+    var det = dx1 * dy2 - dx2 * dy1;
+    var g = (dx3 * dy2 - dx2 * dy3) / det;
+    var h = (dx1 * dy3 - dx3 * dy1) / det;
+    var a = B.x - A.x + g * B.x, b = D.x - A.x + h * D.x, c = A.x;
+    var d = B.y - A.y + g * B.y, e = D.y - A.y + h * D.y, f = A.y;
+    var out = document.createElement("canvas");
+    out.width = N; out.height = N;
+    var octx = out.getContext("2d");
+    var id = octx.createImageData(N, N);
+    var od = id.data;
+    var lums = new Float32Array(N * N), sum = 0;
+    for (var y = 0; y < N; y++) {
+      for (var x = 0; x < N; x++) {
+        var u = (x - M) / S, v = (y - M) / S;
+        var w = g * u + h * v + 1;
+        var sx = Math.round((a * u + b * v + c) / w);
+        var sy = Math.round((d * u + e * v + f) / w);
+        var lum = 255;
+        if (sx >= 0 && sy >= 0 && sx < src.width && sy < src.height) {
+          var si = (sy * src.width + sx) * 4;
+          lum = sd[si] * 0.3 + sd[si + 1] * 0.59 + sd[si + 2] * 0.11;
+        }
+        lums[y * N + x] = lum;
+        sum += lum;
+      }
+    }
+    var avg = sum / (N * N);
+    for (var i = 0; i < N * N; i++) {
+      var val = lums[i] < avg ? 0 : 255;
+      od[i * 4] = val; od[i * 4 + 1] = val; od[i * 4 + 2] = val; od[i * 4 + 3] = 255;
+    }
+    octx.putImageData(id, 0, 0);
+    try { return out.toDataURL("image/jpeg", 0.9); } catch (e) { return ""; }
+  }
+
+  function addPass(code, fromPhoto, thumb) {
+    var exp = expiryText();
+    if (!exp) {
+      msg.textContent = "Enter the expiration date first.";
+      return;
+    }
+    cards.unshift({ id: uid(), name: CARD_NAME, exp: exp, code: code, left: TOTAL, img: thumb || "" });
+    save(); render();
+    form.reset();
+    msg.textContent = (fromPhoto ? "Read the card and added " : "Added ") + CARD_NAME + ". " + exp + ".";
+    document.getElementById("exp-month").focus();
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+  });
+
+  (function fillDates() {
+    var mSel = document.getElementById("exp-month");
+    var dSel = document.getElementById("exp-day");
+    function opt(sel, label, val) {
+      var o = document.createElement("option");
+      o.value = val; o.textContent = label; sel.appendChild(o);
+    }
+    opt(mSel, "Month", "");
+    for (var m = 1; m <= 12; m++) {
+      var full = new Date(2000, m - 1, 1).toLocaleString("en-US", { month: "long" });
+      opt(mSel, m + " " + (full.length <= 4 ? full : full.slice(0, 3)), String(m));
+    }
+    opt(dSel, "Day", "");
+    for (var d = 1; d <= 31; d++) opt(dSel, String(d), String(d));
+  })();
+
+  render();
+})();
+</script>
+</body>
+</html>
