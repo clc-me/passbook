@@ -140,16 +140,22 @@ header.stack { margin-bottom: -8px; }
 #info-pop .info-sub { margin: 0 0 4px; font-size: 1.05rem; font-style: normal; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
 #info-pop .info-sub-lg { font-size: 1.45rem; letter-spacing: 0.03em; white-space: nowrap; }
 #info-pop .caution { font-style: normal; font-weight: 700; text-transform: uppercase; color: var(--accent); }
-#info-pop .star-note { margin-top: 0; }
+#info-pop .star-note { margin-top: 8px; }
 #info-pop .star { color: var(--accent); font-style: normal; font-size: 1.25em; line-height: 0; vertical-align: -1px; }
 #info-pop .info-os { font-style: normal; font-weight: 700; color: var(--fg); }
+#info-pop .info-more summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+#info-pop .info-more summary::-webkit-details-marker { display: none; }
+#info-pop .info-more summary::after { content: "+"; font-size: 1.3em; line-height: 1; }
+#info-pop .info-more[open] summary::after { content: "\2212"; }
+#info-pop .info-more p { margin-top: 4px; }
+#info-pop .info-foot p { font-size: 0.9em; }
 #info-pop .os2 { margin-top: 10px; }
 .share-ico { vertical-align: -3px; }
 #info-pop .fine2 p { line-height: calc(1.6em + 4px); }
 .undo-chip { display: inline; font-style: normal; font-weight: 700; font-size: 0.72em; text-transform: uppercase; padding: 0 7px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); line-height: 1.25; vertical-align: 1px; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 button.file-btn { border: none; font: inherit; }
-.cam-overlay { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.cam-overlay { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
 .cam-overlay video { width: 100%; max-width: 420px; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #000; }
 .cam-wrap { position: relative; width: 100%; max-width: 420px; }
 .cam-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70%; aspect-ratio: 1 / 1; border: 3px solid #ffffff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); pointer-events: none; box-sizing: border-box; }
@@ -182,26 +188,9 @@ button.file-btn { border: none; font: inherit; }
       <button type="button" class="file-btn" id="cam-btn"><span class="step-num">2</span>QR code reader</button>
       <div class="fine">
         <h3 class="info-sub info-sub-lg">Welcome to Passbook</h3>
-        <p>This program is not affiliated with UC.</p>
-        <p>It's accessible through your preferred browser.</p>
         <p>Your passes are saved privately on your device.</p>
         <p>No one can see your information...</p>
         <p>...or help you recover it if it's lost.</p>
-      </div>
-      <div class="fine fine1">
-        <h3 class="info-sub">Adding a Pass</h3>
-        <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
-      </div>
-      <div class="fine fine1">
-        <h3 class="info-sub">Managing Passes</h3>
-        <ol class="steps">
-          <li>Tap the QR code for full screen.</li>
-          <li>Scan to redeem.</li>
-          <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
-        </ol>
-      </div>
-      <div class="fine fine2">
-        <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
       </div>
       <div class="fine fine2">
         <p><span class="caution">Caution!</span> You will lose your passes if you:</p>
@@ -210,9 +199,22 @@ button.file-btn { border: none; font: inherit; }
         <p><span class="star">⚑</span> Switch to a new phone or browser.</p>
       </div>
       <div class="fine fine1">
-        <h3 class="info-sub">Install to Home Screen</h3>
-        <p>This is the safest way to keep your passes.</p>
-        <p>Install first, then add your passes.</p>
+        <h3 class="info-sub">Managing Passes</h3>
+        <ol class="steps">
+          <li>Tap the QR code for full screen.</li>
+          <li>Scan to redeem.</li>
+          <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
+        </ol>
+        <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
+      </div>
+      <div class="fine fine2">
+        <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
+      </div>
+      <div class="fine fine1">
+        <details class="info-more">
+          <summary class="info-sub">Install to Home Screen</summary>
+          <p>Adds Passbook to your Home Screen, one tap away.</p>
+          <p>Install first, then add your passes.</p>
         <p class="info-os os2">iPhone (Safari)</p>
         <ol class="steps">
           <li>At the bottom of the page, tap <svg class="share-ico" width="16" height="16" viewBox="0 0 24 24" aria-label="Share" role="img"><path d="M12 15V3M8 7l4-4 4 4M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>.</li>
@@ -225,6 +227,10 @@ button.file-btn { border: none; font: inherit; }
           <li>Tap ADD TO HOME SCREEN.</li>
           <li>Tap ADD.</li>
         </ol>
+        </details>
+      </div>
+      <div class="fine fine2 info-foot">
+        <p>This program is not affiliated with UC.</p>
       </div>
       <p class="msg" id="add-msg" role="status" aria-live="polite"></p>
       <input id="photo" class="visually-hidden" type="file" accept="image/*" capture="environment">
@@ -520,6 +526,20 @@ button.file-btn { border: none; font: inherit; }
         if (!camOv) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
         camStream = stream;
         video.srcObject = stream;
+        var track = stream.getVideoTracks()[0];
+        function focusMode(mode) {
+          try {
+            var caps = track.getCapabilities ? track.getCapabilities() : {};
+            if (caps.focusMode && caps.focusMode.indexOf(mode) !== -1) {
+              track.applyConstraints({ advanced: [{ focusMode: mode }] }).catch(function () {});
+            }
+          } catch (e) {}
+        }
+        focusMode("continuous");
+        video.addEventListener("click", function () {
+          focusMode("single-shot");
+          setTimeout(function () { focusMode("continuous"); }, 1200);
+        });
         return video.play().then(function () {
           status.textContent = "Aim the camera at the QR code until it's in focus. The camera will capture it automatically and create your digital pass.";
           scanLoop(video, scanCanvas);
@@ -539,7 +559,7 @@ button.file-btn { border: none; font: inherit; }
       camRaf = requestAnimationFrame(tick);
       if (t - last < 150 || video.readyState < 2 || !video.videoWidth) return;
       last = t;
-      var w = Math.min(960, video.videoWidth);
+      var w = Math.min(1280, video.videoWidth);
       var h = Math.round(video.videoHeight * (w / video.videoWidth));
       scanCanvas.width = w;
       scanCanvas.height = h;
