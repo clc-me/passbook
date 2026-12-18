@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background:#000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passbook</title>
-<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR card by taking a photo of it, set the expiration date, then tap Done each time you use it. Data is saved on this device only.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR pass by taking a photo of it, set the expiration date, then tap Done each time you use it. Data is saved on this device only.">
 <style>
 :root {
   --bg: #ffffff;
@@ -47,14 +49,17 @@
   --warn: #ff5a6e;
   color-scheme: dark;
 }
-html { font-size: 14px; scroll-padding-top: env(safe-area-inset-top, 0px); }
+html { background: #000; font-size: 14px; scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-weight: 700;
-  padding-block: 8px 40px;
+  padding-block: 0 16px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
@@ -72,7 +77,7 @@ button {
   background: var(--surface); color: var(--fg);
 }
 button.used {
-  flex: 1; min-height: 48px; border: none; font-size: 1rem; font-weight: 700;
+  flex: none; width: 7.5rem; min-height: 36px; padding: 6px 12px; border: none; font-size: 0.875rem; font-weight: 700; align-self: flex-start;
   background: var(--accent); color: var(--accent-fg);
 }
 button.small { min-height: 36px; padding: 6px 12px; font-size: 0.875rem; }
@@ -88,13 +93,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .dot { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--dot); }
 .dot.on { background: var(--accent); }
-.actions { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.actions { display: flex; gap: 10px; align-items: stretch; justify-content: space-between; flex-wrap: wrap; }
 .warn { color: var(--warn); font-weight: 600; margin: 0; font-size: 0.9rem; }
 .msg { font-size: 0.9rem; color: var(--muted); margin: 0; min-height: 1.3em; }
 .msg.error { color: var(--warn); font-weight: 700; }
 .msg.error::before { content: "!"; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; background: var(--warn); color: #ffffff; margin-right: 6px; font-weight: 700; }
 .empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; }
 .note { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 0.8rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
+.file-btn .step-num { background: #ffffff; color: var(--accent); }
 .file-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
 .pass-img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; background: #ffffff; align-self: start; cursor: pointer; }
@@ -117,18 +124,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .card-block { padding-top: 4px; }
 .side-col { display: flex; flex-direction: column; gap: 8px; width: 7.5rem; }
 .side-col button { width: 100%; min-height: 44px; }
-.add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#list-title { font-size: 1.3rem; margin-top: 16px; margin-bottom: -12px; }
+.add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: -8px; }
+#list-title { font-size: 1.3rem; margin-top: 8px; margin-bottom: -12px; }
 #add-title { font-size: 1.1rem; margin-bottom: -8px; }
 header.stack { margin-bottom: -8px; }
 .info-btn { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
 .info-btn .ico-x { display: none; }
 .info-btn.open .ico-x { display: block; }
 .info-btn.open .ico-i { display: none; }
+#info-pop { position: absolute; right: -12px; top: -6px; left: auto; transform: none; width: calc(100% + 24px); z-index: 50; padding-top: 14px; }
+.info-close { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; color: var(--fg); }
+#info-pop p { line-height: 1.6; }
+.info-pop .fine2 { margin-top: 14px; }
+#info-pop .fine1 { margin-top: 22px; }
+#info-pop .info-sub { margin: 0 0 4px; font-size: 1.05rem; font-style: normal; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+#info-pop .info-sub-lg { font-size: 1.45rem; letter-spacing: 0.03em; white-space: nowrap; }
+#info-pop .caution { font-style: normal; font-weight: 700; text-transform: uppercase; color: var(--accent); }
+#info-pop .star-note { margin-top: 0; }
+#info-pop .star { color: var(--accent); font-style: normal; font-size: 1.25em; line-height: 0; vertical-align: -1px; }
+#info-pop .info-os { font-style: normal; font-weight: 700; color: var(--fg); }
+#info-pop .os2 { margin-top: 10px; }
+.share-ico { vertical-align: -3px; }
+#info-pop .fine2 p { line-height: calc(1.6em + 4px); }
+.undo-chip { display: inline; font-style: normal; font-weight: 700; font-size: 0.72em; text-transform: uppercase; padding: 0 7px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); line-height: 1.25; vertical-align: 1px; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 button.file-btn { border: none; font: inherit; }
 .cam-overlay { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
-.cam-overlay video { width: 100%; max-width: 420px; max-height: 70vh; object-fit: cover; border-radius: 12px; background: #000; }
+.cam-overlay video { width: 100%; max-width: 420px; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #000; }
+.cam-wrap { position: relative; width: 100%; max-width: 420px; }
+.cam-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70%; aspect-ratio: 1 / 1; border: 3px solid #ffffff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); pointer-events: none; box-sizing: border-box; }
 .cam-status { color: #ffffff; margin: 0; font-size: 0.95rem; text-align: center; }
 .cam-cancel { min-height: 46px; padding: 10px 28px; border-radius: 12px; border: none; background: #e6e6e6; color: #111111; font-weight: 700; text-transform: uppercase; }
 </style>
@@ -140,29 +164,67 @@ button.file-btn { border: none; font: inherit; }
     <h1>Passbook</h1>
   </header>
 
-  <section class="panel stack" aria-labelledby="add-title">
+  <section class="panel stack" aria-labelledby="add-title" style="padding-top: 6px;">
     <div class="add-head">
-      <h2 id="add-title">Add a pass</h2>
+      <h2 id="add-title">ADD A PASS</h2>
       <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <div id="info-pop" class="info-pop" hidden></div>
     </div>
     <form id="add-form" class="stack" autocomplete="off">
       <div>
-        <label for="exp-month">Expiration date</label>
+        <label for="exp-month"><span class="step-num">1</span>Expiration date</label>
         <div class="date-row">
           <select id="exp-month" aria-label="Expiration month"></select>
           <select id="exp-day" aria-label="Expiration day"></select>
           <input id="exp-year" type="text" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Expiration year">
         </div>
       </div>
-      <button type="button" class="file-btn" id="cam-btn">QR code reader</button>
+      <button type="button" class="file-btn" id="cam-btn"><span class="step-num">2</span>QR code reader</button>
       <div class="fine">
-        <p>Your pass will be added automatically.</p>
-        <p>Each pass has 10 uses.</p>
-        <p>Your passes are saved on this device.</p>
-        <p>There is no administrator,</p>
-        <p>so no one can see your passes...</p>
-        <p>...or recover them for you.</p>
+        <h3 class="info-sub info-sub-lg">Welcome to Passbook</h3>
+        <p>This program is not affiliated with UC.</p>
+        <p>It's accessible through your preferred browser.</p>
+        <p>Your passes are saved privately on your device.</p>
+        <p>No one can see your information...</p>
+        <p>...or help you recover it if it's lost.</p>
+      </div>
+      <div class="fine fine1">
+        <h3 class="info-sub">Adding a Pass</h3>
+        <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
+      </div>
+      <div class="fine fine1">
+        <h3 class="info-sub">Managing Passes</h3>
+        <ol class="steps">
+          <li>Tap the QR code for full screen.</li>
+          <li>Scan to redeem.</li>
+          <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
+        </ol>
+      </div>
+      <div class="fine fine2">
+        <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
+      </div>
+      <div class="fine fine2">
+        <p><span class="caution">Caution!</span> You will lose your passes if you:</p>
+        <p><span class="star">⚑</span> Clear your browser history.</p>
+        <p><span class="star">⚑</span> Erase your website data.</p>
+        <p><span class="star">⚑</span> Switch to a new phone or browser.</p>
+      </div>
+      <div class="fine fine1">
+        <h3 class="info-sub">Install to Home Screen</h3>
+        <p>This is the safest way to keep your passes.</p>
+        <p>Install first, then add your passes.</p>
+        <p class="info-os os2">iPhone (Safari)</p>
+        <ol class="steps">
+          <li>At the bottom of the page, tap <svg class="share-ico" width="16" height="16" viewBox="0 0 24 24" aria-label="Share" role="img"><path d="M12 15V3M8 7l4-4 4 4M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>.</li>
+          <li>Scroll down and tap ADD TO HOME SCREEN.</li>
+          <li>Tap ADD.</li>
+        </ol>
+        <p class="info-os os2">Android (Chrome)</p>
+        <ol class="steps">
+          <li>At the top right, tap <svg class="share-ico" width="16" height="16" viewBox="0 0 24 24" aria-label="Menu" role="img"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>.</li>
+          <li>Tap ADD TO HOME SCREEN.</li>
+          <li>Tap ADD.</li>
+        </ol>
       </div>
       <p class="msg" id="add-msg" role="status" aria-live="polite"></p>
       <input id="photo" class="visually-hidden" type="file" accept="image/*" capture="environment">
@@ -170,13 +232,7 @@ button.file-btn { border: none; font: inherit; }
   </section>
 
   <section class="stack" aria-labelledby="list-title">
-    <h2 id="list-title">My Passes</h2>
-    <ol class="note steps">
-      <li>Tap the QR code.</li>
-      <li>Scan to redeem.</li>
-      <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
-    </ol>
-    <div class="fine"><p>If DONE was tapped by mistake, use UNDO. Tap DONE only after the gate has scanned the pass, because the gate can't tell this page it was used.</p></div>
+    <h2 id="list-title">MY PASSES</h2>
     <div id="list" class="stack"></div>
   </section>
 </div>
@@ -333,7 +389,7 @@ button.file-btn { border: none; font: inherit; }
       var used = el("button", "used", c.left === 0 ? "No uses left" : "Done");
       used.type = "button";
       used.disabled = c.left === 0;
-      if (c.left > 0) used.insertAdjacentHTML("beforeend", '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="margin-left:8px;vertical-align:-3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      if (c.left > 0) used.insertAdjacentHTML("beforeend", '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="margin-left:6px;vertical-align:-2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
       used.setAttribute("aria-label", "Mark " + c.name + " as done, " + Math.max(0, c.left - 1) + " left");
       used.addEventListener("click", function () {
         c.left = Math.max(0, c.left - 1);
@@ -385,14 +441,29 @@ button.file-btn { border: none; font: inherit; }
   (function () {
     var infoBtn = document.getElementById("info-btn");
     var pop = document.getElementById("info-pop");
-    var fine = document.querySelector("#add-form .fine");
-    if (fine) pop.appendChild(fine);
-    infoBtn.addEventListener("click", function () {
-      var open = pop.hidden;
+    document.querySelectorAll("#add-form .fine").forEach(function (f) { pop.appendChild(f); });
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "info-close";
+    closeBtn.setAttribute("aria-label", "Close");
+    closeBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    pop.appendChild(closeBtn);
+    closeBtn.addEventListener("click", function () { setInfo(false); });
+    function setInfo(open) {
       pop.hidden = !open;
       infoBtn.setAttribute("aria-expanded", String(open));
       infoBtn.classList.toggle("open", open);
+    }
+    infoBtn.addEventListener("click", function () { setInfo(pop.hidden); });
+    document.addEventListener("click", function (e) {
+      if (!pop.hidden && !pop.contains(e.target) && !infoBtn.contains(e.target)) setInfo(false);
     });
+    try {
+      if (!localStorage.getItem("passbook.introSeen.v1")) {
+        localStorage.setItem("passbook.introSeen.v1", "1");
+        setInfo(true);
+      }
+    } catch (e) {}
   })();
 
   var camBtn = document.getElementById("cam-btn");
@@ -431,20 +502,26 @@ button.file-btn { border: none; font: inherit; }
     cancel.type = "button";
     cancel.className = "cam-cancel";
     cancel.textContent = "Cancel";
-    ov.appendChild(video);
+    var wrap = document.createElement("div");
+    wrap.className = "cam-wrap";
+    var frame = document.createElement("div");
+    frame.className = "cam-frame";
+    wrap.appendChild(video);
+    wrap.appendChild(frame);
+    ov.appendChild(wrap);
     ov.appendChild(status);
     ov.appendChild(cancel);
     document.body.appendChild(ov);
     camOv = ov;
     cancel.addEventListener("click", stopCam);
 
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
       .then(function (stream) {
         if (!camOv) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
         camStream = stream;
         video.srcObject = stream;
         return video.play().then(function () {
-          status.textContent = "Hold the card in frame.";
+          status.textContent = "Aim the camera at the QR code until it's in focus. The camera will capture it automatically and create your digital pass.";
           scanLoop(video, scanCanvas);
         });
       })
@@ -462,7 +539,7 @@ button.file-btn { border: none; font: inherit; }
       camRaf = requestAnimationFrame(tick);
       if (t - last < 150 || video.readyState < 2 || !video.videoWidth) return;
       last = t;
-      var w = Math.min(640, video.videoWidth);
+      var w = Math.min(960, video.videoWidth);
       var h = Math.round(video.videoHeight * (w / video.videoWidth));
       scanCanvas.width = w;
       scanCanvas.height = h;
@@ -599,7 +676,7 @@ button.file-btn { border: none; font: inherit; }
     cards.unshift({ id: uid(), name: CARD_NAME, exp: exp, code: code, left: TOTAL, img: thumb || "" });
     save(); render();
     form.reset();
-    msg.textContent = (fromPhoto ? "Read the card and added " : "Added ") + CARD_NAME + ". " + exp + ".";
+    msg.textContent = (fromPhoto ? "Read the pass and added " : "Added ") + CARD_NAME + ". " + exp + ".";
     document.getElementById("exp-month").focus();
   }
 
