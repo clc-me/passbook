@@ -47,12 +47,12 @@
   --warn: #ff5a6e;
   color-scheme: dark;
 }
-html { font-size: 17px; scroll-padding-top: env(safe-area-inset-top, 0px); }
+html { font-size: 14px; scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-weight: 700;
   padding-block: 8px 40px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -60,9 +60,9 @@ body {
 }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
-.wrap { max-width: 520px; margin: 0 auto; display: grid; gap: 10px; }
-h1 { font-size: min(calc((100vw - 32px) / 5.4), 4.2rem); margin: 0; white-space: nowrap; text-align: center; text-transform: uppercase; color: var(--accent); }
-h2 { font-size: 1.05rem; margin: 0; color: var(--accent); }
+.wrap { max-width: 420px; margin: 0 auto; display: grid; gap: 10px; }
+h1 { font-size: min(calc((100vw - 32px) / 7), 3rem); margin: 0; white-space: nowrap; text-align: center; text-transform: uppercase; color: var(--accent); }
+h2 { font-size: 0.9rem; margin: 0; color: var(--accent); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .stack { display: grid; gap: 12px; }
 label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
@@ -72,7 +72,7 @@ button {
   background: var(--surface); color: var(--fg);
 }
 button.used {
-  flex: 1; min-height: 60px; border: none; font-size: 1.15rem; font-weight: 700;
+  flex: 1; min-height: 48px; border: none; font-size: 1rem; font-weight: 700;
   background: var(--accent); color: var(--accent-fg);
 }
 button.small { min-height: 36px; padding: 6px 12px; font-size: 0.875rem; }
@@ -80,7 +80,7 @@ button.danger { color: var(--warn); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.name { font-weight: 700; font-size: 1.35rem; min-width: 0; overflow-wrap: anywhere; color: var(--accent); }
+.name { font-weight: 700; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; color: var(--accent); }
 .name-wrap { min-width: 0; }
 .exp { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
 .count { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; font-size: 0.9rem; }
@@ -95,7 +95,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .msg.error::before { content: "!"; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; background: var(--warn); color: #ffffff; margin-right: 6px; font-weight: 700; }
 .empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; }
 .note { color: var(--muted); font-size: 0.85rem; margin: 0; }
-.file-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 56px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 1.05rem; cursor: pointer; text-transform: uppercase; }
+.file-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
 .pass-img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; background: #ffffff; align-self: start; cursor: pointer; }
 .pass-overlay { position: fixed; inset: 0; z-index: 50; background: #ffffff; color: #111111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; box-sizing: border-box; padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
@@ -118,14 +118,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .side-col { display: flex; flex-direction: column; gap: 8px; width: 7.5rem; }
 .side-col button { width: 100%; min-height: 44px; }
 .add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#list-title { font-size: 1.96rem; margin-top: 16px; margin-bottom: -12px; }
-#add-title { font-size: 1.6rem; margin-bottom: -8px; }
+#list-title { font-size: 1.3rem; margin-top: 16px; margin-bottom: -12px; }
+#add-title { font-size: 1.1rem; margin-bottom: -8px; }
 header.stack { margin-bottom: -8px; }
 .info-btn { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
 .info-btn .ico-x { display: none; }
 .info-btn.open .ico-x { display: block; }
 .info-btn.open .ico-i { display: none; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+button.file-btn { border: none; font: inherit; }
+.cam-overlay { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.cam-overlay video { width: 100%; max-width: 420px; max-height: 70vh; object-fit: cover; border-radius: 12px; background: #000; }
+.cam-status { color: #ffffff; margin: 0; font-size: 0.95rem; text-align: center; }
+.cam-cancel { min-height: 46px; padding: 10px 28px; border-radius: 12px; border: none; background: #e6e6e6; color: #111111; font-weight: 700; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -150,12 +155,7 @@ header.stack { margin-bottom: -8px; }
           <input id="exp-year" type="text" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Expiration year">
         </div>
       </div>
-      <label class="file-btn" for="photo">Scan the card</label>
-      <ol class="note steps">
-        <li>Hold the card within frame.</li>
-        <li>Tap the screen to focus.</li>
-        <li>Take a photo.</li>
-      </ol>
+      <button type="button" class="file-btn" id="cam-btn">QR code reader</button>
       <div class="fine">
         <p>Your pass will be added automatically.</p>
         <p>Each pass has 10 uses.</p>
@@ -394,6 +394,102 @@ header.stack { margin-bottom: -8px; }
       infoBtn.classList.toggle("open", open);
     });
   })();
+
+  var camBtn = document.getElementById("cam-btn");
+  var camStream = null, camRaf = null, camOv = null;
+
+  function stopCam() {
+    if (camRaf) cancelAnimationFrame(camRaf);
+    camRaf = null;
+    if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); });
+    camStream = null;
+    if (camOv && camOv.parentNode) camOv.parentNode.removeChild(camOv);
+    camOv = null;
+  }
+
+  function openCamera() {
+    if (!expiryText()) {
+      msg.textContent = "Enter the expiration date first.";
+      return;
+    }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+      photo.click();
+      return;
+    }
+    msg.textContent = "";
+    var ov = document.createElement("div");
+    ov.className = "cam-overlay";
+    var video = document.createElement("video");
+    video.setAttribute("playsinline", "");
+    video.muted = true;
+    video.autoplay = true;
+    var scanCanvas = document.createElement("canvas");
+    var status = document.createElement("p");
+    status.className = "cam-status";
+    status.textContent = "Starting camera...";
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "cam-cancel";
+    cancel.textContent = "Cancel";
+    ov.appendChild(video);
+    ov.appendChild(status);
+    ov.appendChild(cancel);
+    document.body.appendChild(ov);
+    camOv = ov;
+    cancel.addEventListener("click", stopCam);
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+      .then(function (stream) {
+        if (!camOv) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        camStream = stream;
+        video.srcObject = stream;
+        return video.play().then(function () {
+          status.textContent = "Hold the card in frame.";
+          scanLoop(video, scanCanvas);
+        });
+      })
+      .catch(function () {
+        stopCam();
+        msg.textContent = "Couldn't open the camera. Check camera access for this site, or try again.";
+      });
+  }
+
+  function scanLoop(video, scanCanvas) {
+    var last = 0;
+    var ctx = scanCanvas.getContext("2d", { willReadFrequently: true });
+    function tick(t) {
+      if (!camOv) return;
+      camRaf = requestAnimationFrame(tick);
+      if (t - last < 150 || video.readyState < 2 || !video.videoWidth) return;
+      last = t;
+      var w = Math.min(640, video.videoWidth);
+      var h = Math.round(video.videoHeight * (w / video.videoWidth));
+      scanCanvas.width = w;
+      scanCanvas.height = h;
+      ctx.drawImage(video, 0, 0, w, h);
+      var data = ctx.getImageData(0, 0, w, h);
+      var found = (typeof jsQR === "function") ? jsQR(data.data, w, h) : null;
+      if (found && found.data && found.location) {
+        cancelAnimationFrame(camRaf);
+        camRaf = null;
+        captureAndAdd(video, scanCanvas, found);
+      }
+    }
+    camRaf = requestAnimationFrame(tick);
+  }
+
+  function captureAndAdd(video, scanCanvas, found) {
+    var full = document.createElement("canvas");
+    full.width = video.videoWidth;
+    full.height = video.videoHeight;
+    full.getContext("2d").drawImage(video, 0, 0, full.width, full.height);
+    var cs = scanCanvas.width / full.width;
+    var thumb = warpThumb(full, found.location, cs);
+    stopCam();
+    addPass(found.data, true, thumb);
+  }
+
+  camBtn.addEventListener("click", openCamera);
 
   photo.addEventListener("change", function () {
     var file = photo.files && photo.files[0];
