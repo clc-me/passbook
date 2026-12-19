@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Passbook</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Passbook">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR pass by taking a photo of it, set the expiration date, then tap Done each time you use it. Data is saved on this device only.">
@@ -100,8 +106,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .msg.error::before { content: "!"; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; background: var(--warn); color: #ffffff; margin-right: 6px; font-weight: 700; }
 .empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; }
 .note { color: var(--muted); font-size: 0.85rem; margin: 0; }
-.step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #ffffff; color: #111111; font-size: 0.8rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
-.file-btn .step-num { background: #ffffff; color: #111111; }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #ffffff; color: var(--accent); font-size: 0.8rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
+.file-btn .step-num { background: #ffffff; color: var(--accent); }
 .file-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
 .pass-img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; background: #ffffff; align-self: start; cursor: pointer; }
@@ -156,6 +162,12 @@ header.stack { margin-bottom: -8px; }
 .undo-chip { display: inline; font-style: normal; font-weight: 700; font-size: 0.72em; text-transform: uppercase; padding: 0 7px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); line-height: 1.25; vertical-align: 1px; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 button.file-btn { border: none; font: inherit; }
+.pend { display: flex; align-items: center; gap: 14px; }
+.pend img { width: 84px; height: 84px; border-radius: 10px; background: #fff; object-fit: contain; flex: none; }
+.pend p { margin: 0; font-size: 0.95rem; line-height: 1.35; }
+.file-btn[disabled] { opacity: 0.45; cursor: default; }
+.linkish { background: none; border: none; color: var(--muted); font: inherit; font-size: 0.9rem; text-decoration: underline; padding: 8px; cursor: pointer; align-self: center; }
+
 .cam-overlay { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
 .cam-overlay video { width: 100%; max-width: 420px; max-height: 58vh; max-height: 58svh; object-fit: contain; border-radius: 12px; background: #000; }
 .cam-wrap { position: relative; width: 100%; max-width: 420px; }
@@ -179,15 +191,22 @@ button.file-btn { border: none; font: inherit; }
       <div id="info-pop" class="info-pop" hidden></div>
     </div>
     <form id="add-form" class="stack" autocomplete="off">
+      <button type="button" class="file-btn" id="scan-btn"><span class="step-num">1</span>Scan card</button>
+      <input id="scan-file" class="visually-hidden" type="file" accept="image/*,application/pdf">
       <div>
-        <label for="exp-month"><span class="step-num">1</span>Expiration date</label>
+        <label for="exp-month"><span class="step-num">2</span>Check the expiration date</label>
         <div class="date-row">
           <select id="exp-month" aria-label="Expiration month"></select>
           <select id="exp-day" aria-label="Expiration day"></select>
           <input id="exp-year" type="text" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Expiration year">
         </div>
       </div>
-      <button type="button" class="file-btn" id="cam-btn"><span class="step-num">2</span>QR code reader</button>
+      <div class="pend" id="pend" hidden>
+        <img id="pend-img" alt="QR code found on your card" width="84" height="84">
+        <p>QR code found.<br>Check the date, then add it.</p>
+      </div>
+      <button type="button" class="file-btn" id="add-btn"><span class="step-num">3</span>Add pass</button>
+      <button type="button" class="linkish" id="cam-btn">Or use the live camera</button>
       <div class="fine">
         <h3 class="info-sub info-sub-lg">Welcome to Passbook</h3>
         <p>Your passes are saved privately on your device.</p>
@@ -487,10 +506,6 @@ button.file-btn { border: none; font: inherit; }
   }
 
   function openCamera() {
-    if (!expiryText()) {
-      msg.textContent = "Enter the expiration date first.";
-      return;
-    }
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
       photo.click();
       return;
@@ -562,7 +577,7 @@ button.file-btn { border: none; font: inherit; }
           setTimeout(function () { focusMode("continuous"); }, 1200);
         });
         return video.play().then(function () {
-          status.textContent = "Aim the camera at the QR code until it's in focus. The camera will capture it automatically and create your digital pass.";
+          status.textContent = "Aim the camera at the QR code until it's in focus. The camera will capture it automatically.";
           scanLoop(video, scanCanvas);
         });
       })
@@ -604,7 +619,7 @@ button.file-btn { border: none; font: inherit; }
     var cs = scanCanvas.width / full.width;
     var thumb = warpThumb(full, found.location, cs);
     stopCam();
-    addPass(found.data, true, thumb);
+    foundQR(found.data, thumb, false);
   }
 
   camBtn.addEventListener("click", openCamera);
@@ -612,40 +627,190 @@ button.file-btn { border: none; font: inherit; }
   photo.addEventListener("change", function () {
     var file = photo.files && photo.files[0];
     photo.value = "";
-    if (!file) return;
-    if (!expiryText()) {
-      msg.textContent = "Enter the expiration date first.";
-      return;
-    }
-    msg.textContent = "Reading the code...";
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function () {
-      try {
-        var canvas = document.createElement("canvas");
-        var scale = Math.min(1, 1600 / Math.max(img.width, img.height));
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        var ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        var found = (typeof jsQR === "function") ? jsQR(data.data, data.width, data.height) : null;
-        if (found && found.data) {
-          addPass(found.data, true, warpThumb(img, found.location, canvas.width / img.width));
-        } else {
-          msg.textContent = "Couldn't find a QR code in that photo. Retake it closer, with the whole code in frame.";
-        }
-      } catch (e) {
-        msg.textContent = "Couldn't read that photo. Try again.";
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = function () {
-      URL.revokeObjectURL(url);
-      msg.textContent = "Couldn't open that photo. Try again.";
-    };
-    img.src = url;
+    if (file) scanFile(file, false);
   });
+
+  // ---- Scan card: photo, scanned document or PDF -> QR code + expiration date ----
+  var scanBtn = document.getElementById("scan-btn");
+  var scanFileIn = document.getElementById("scan-file");
+  var addBtn = document.getElementById("add-btn");
+  var pendBox = document.getElementById("pend");
+  var pendImg = document.getElementById("pend-img");
+  var pending = null;
+  var busy = false;
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = function () { rej(new Error("load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function fileToCanvas(file) {
+    var isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+    if (isPdf) {
+      return loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").then(function () {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        return file.arrayBuffer();
+      }).then(function (buf) {
+        return window.pdfjsLib.getDocument({ data: buf }).promise;
+      }).then(function (pdf) {
+        return pdf.getPage(1);
+      }).then(function (page) {
+        var v1 = page.getViewport({ scale: 1 });
+        var sc = Math.min(3, 2200 / Math.max(v1.width, v1.height));
+        var vp = page.getViewport({ scale: sc });
+        var c = document.createElement("canvas");
+        c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        var cx = c.getContext("2d");
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+        return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return c; });
+      });
+    }
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var sc = Math.min(1, 2400 / Math.max(img.width, img.height));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        res(c);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  function findQR(canvas) {
+    if (typeof jsQR !== "function") return null;
+    var widths = [1600, 1000, 2400, 700];
+    for (var i = 0; i < widths.length; i++) {
+      var w = Math.min(widths[i], canvas.width);
+      if (i > 0 && w === Math.min(widths[i - 1], canvas.width)) continue;
+      var sc = w / canvas.width;
+      var t = document.createElement("canvas");
+      t.width = w; t.height = Math.round(canvas.height * sc);
+      var cx = t.getContext("2d", { willReadFrequently: true });
+      cx.drawImage(canvas, 0, 0, t.width, t.height);
+      var d = cx.getImageData(0, 0, t.width, t.height);
+      var f = jsQR(d.data, d.width, d.height);
+      if (f && f.data) return { data: f.data, location: f.location, cs: sc };
+    }
+    return null;
+  }
+
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function parseExpiry(text) {
+    var t = String(text || "").replace(/[\u2012-\u2015]/g, "-");
+    var found = [];
+    function push(m, d, y, idx) {
+      m = Number(m); d = Number(d); y = Number(y);
+      if (y < 100) y += 2000;
+      if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return;
+      found.push({ m: m, d: d, y: y, idx: idx });
+    }
+    var re, r;
+    re = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(\d{4})\b/gi;
+    while ((r = re.exec(t))) push(MONTHS[r[1].toLowerCase()], r[2], r[3], r.index);
+    re = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*,?\s*(\d{4})\b/gi;
+    while ((r = re.exec(t))) push(MONTHS[r[2].toLowerCase()], r[1], r[3], r.index);
+    re = /\b(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4}|\d{2})\b/g;
+    while ((r = re.exec(t))) push(r[1], r[2], r[3], r.index);
+    if (!found.length) return null;
+    var kw = /(exp|valid|thru|through|until|good\s*(thru|through|until)|end)/gi, kws = [];
+    while ((r = kw.exec(t))) kws.push(r.index);
+    var near = found.filter(function (f) {
+      return kws.some(function (k) { return f.idx >= k && f.idx - k <= 40; });
+    });
+    var pool = near.length ? near : found;
+    pool.sort(function (a, b) { return new Date(b.y, b.m - 1, b.d) - new Date(a.y, a.m - 1, a.d); });
+    return pool[0];
+  }
+  window.__parseExpiry = parseExpiry;
+
+  function readDate(canvas) {
+    var load = window.Tesseract ? Promise.resolve() : loadScript("https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js");
+    var work = load.then(function () {
+      var sc = Math.min(1, 1800 / canvas.width);
+      var c = document.createElement("canvas");
+      c.width = Math.round(canvas.width * sc); c.height = Math.round(canvas.height * sc);
+      c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
+      return window.Tesseract.recognize(c, "eng");
+    }).then(function (r) { return parseExpiry(r && r.data && r.data.text); });
+    var limit = new Promise(function (res) { setTimeout(function () { res(null); }, 45000); });
+    return Promise.race([work, limit]).catch(function () { return null; });
+  }
+
+  function setDate(d) {
+    document.getElementById("exp-month").value = String(d.m);
+    document.getElementById("exp-day").value = String(d.d);
+    document.getElementById("exp-year").value = String(d.y);
+  }
+
+  function showPending() {
+    if (pending) { pendImg.src = pending.thumb; pendBox.hidden = false; } else { pendBox.hidden = true; }
+  }
+
+  // A QR code was found. fromScan: wait for the person to check the date and tap ADD PASS.
+  function foundQR(code, thumb, fromScan) {
+    pending = { code: code, thumb: thumb };
+    showPending();
+    if (!fromScan && expiryText()) { commit(); return; }
+    msg.textContent = expiryText() ? "Check the date, then tap ADD PASS." : "Pick the expiration date, then tap ADD PASS.";
+  }
+
+  function scanFile(file) {
+    if (busy) return;
+    busy = true;
+    scanBtn.disabled = true;
+    pending = null; showPending();
+    msg.textContent = "Reading your card...";
+    var canvas;
+    fileToCanvas(file).then(function (c) {
+      canvas = c;
+      var q = findQR(canvas);
+      if (!q) {
+        msg.textContent = "Couldn't find a QR code on that card. Scan it again with the whole card in view.";
+        return null;
+      }
+      var thumb = warpThumb(canvas, q.location, q.cs);
+      pending = { code: q.data, thumb: thumb };
+      showPending();
+      msg.textContent = "Found the QR code. Reading the date...";
+      return readDate(canvas).then(function (d) {
+        if (d) {
+          setDate(d);
+          msg.textContent = "Found the QR code and the date. Check the date, then tap ADD PASS.";
+        } else {
+          msg.textContent = "Found the QR code. Couldn't read a date, so pick it, then tap ADD PASS.";
+        }
+      });
+    }).catch(function () {
+      msg.textContent = "Couldn't open that file. Try scanning the card again.";
+    }).then(function () {
+      busy = false;
+      scanBtn.disabled = false;
+    });
+  }
+
+  scanBtn.addEventListener("click", function () { scanFileIn.click(); });
+  scanFileIn.addEventListener("change", function () {
+    var file = scanFileIn.files && scanFileIn.files[0];
+    scanFileIn.value = "";
+    if (file) scanFile(file);
+  });
+
+  function commit() {
+    if (!pending) { msg.textContent = "Scan your card first."; return; }
+    if (!expiryText()) { msg.textContent = "Pick the expiration date first."; return; }
+    var p = pending;
+    pending = null; showPending();
+    addPass(p.code, true, p.thumb);
+  }
+  addBtn.addEventListener("click", commit);
 
   function expiryText() {
     var mo = document.getElementById("exp-month").value;
@@ -711,14 +876,14 @@ button.file-btn { border: none; font: inherit; }
   function addPass(code, fromPhoto, thumb) {
     var exp = expiryText();
     if (!exp) {
-      msg.textContent = "Enter the expiration date first.";
+      msg.textContent = "Pick the expiration date first.";
       return;
     }
     cards.unshift({ id: uid(), name: CARD_NAME, exp: exp, code: code, left: TOTAL, img: thumb || "" });
     save(); render();
     form.reset();
     msg.textContent = (fromPhoto ? "Read the pass and added " : "Added ") + CARD_NAME + ". " + exp + ".";
-    document.getElementById("exp-month").focus();
+    scanBtn.focus();
   }
 
   form.addEventListener("submit", function (e) {
