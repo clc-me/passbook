@@ -171,9 +171,9 @@ button.file-btn { border: none; font: inherit; }
 .linkish { background: none; border: none; color: var(--muted); font: inherit; font-size: 0.9rem; text-decoration: underline; padding: 8px; cursor: pointer; align-self: center; }
 
 .cam-overlay { position: fixed; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; z-index: 60; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
-.cam-overlay video { width: 100%; max-width: 420px; max-height: 58vh; max-height: 58svh; object-fit: contain; border-radius: 12px; background: #000; }
-.cam-wrap { position: relative; width: 100%; max-width: 420px; }
-.cam-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70%; aspect-ratio: 1 / 1; border: 3px solid #ffffff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); pointer-events: none; box-sizing: border-box; }
+.cam-overlay video { display: block; width: 100%; height: 62vh; height: 62svh; object-fit: cover; border-radius: 12px; background: #000; }
+.cam-wrap { position: relative; width: 100%; max-width: 520px; }
+.cam-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 88%; aspect-ratio: 1.586 / 1; border: 3px solid #ffffff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); pointer-events: none; box-sizing: border-box; }
 .cam-status { color: #ffffff; margin: 0; font-size: 0.9rem; max-width: 420px; text-align: center; }
 .cam-torch { min-height: 46px; padding: 10px 28px; border-radius: 12px; border: 2px solid #ffffff; background: transparent; color: #ffffff; font-weight: 700; text-transform: uppercase; }
 .cam-cancel { min-height: 46px; padding: 10px 28px; border-radius: 12px; border: none; background: #e6e6e6; color: #111111; font-weight: 700; text-transform: uppercase; }
@@ -194,7 +194,7 @@ button.file-btn { border: none; font: inherit; }
     </div>
     <form id="add-form" class="stack" autocomplete="off">
       <button type="button" class="file-btn" id="scan-btn">Scan pass</button>
-      <p class="tip">Tip: tap Choose File, then the three dots, then Scan Documents.</p>
+      <button type="button" class="linkish" id="pick-btn" hidden>Choose a photo instead</button>
       <input id="scan-file" class="visually-hidden" type="file" accept="image/*,application/pdf">
       <div>
         <label for="exp-month">Check the expiration date</label>
@@ -212,27 +212,30 @@ button.file-btn { border: none; font: inherit; }
       <div class="fine">
         <h3 class="info-sub info-sub-lg">Welcome to Passbook</h3>
         <p class="affil">This program is not affiliated with UC.</p>
-        <p>Your passes are saved privately on your device.</p>
-        <p>No one can see your information...</p>
-        <p>...or help you recover it if it's lost.</p>
-      </div>
-      <div class="fine fine2">
-        <p><span class="caution">Caution!</span> You will lose your passes if you:</p>
-        <p><span class="star">⚑</span> Clear your browser history.</p>
-        <p><span class="star">⚑</span> Erase your website data.</p>
-        <p><span class="star">⚑</span> Switch to a new phone or browser.</p>
       </div>
       <div class="fine fine1">
-        <h3 class="info-sub">Managing Passes</h3>
-        <ol class="steps">
-          <li>Tap the QR code for full screen.</li>
-          <li>Scan to redeem.</li>
-          <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
-        </ol>
-        <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
+        <details class="info-more">
+          <summary class="info-sub">Introduction</summary>
+          <p>Your passes are saved privately on your device.</p>
+          <p>No one can see your information...</p>
+          <p>...or help you recover it if it's lost.</p>
+          <p><span class="caution">Caution!</span> You will lose your passes if you:</p>
+          <p><span class="star">⚑</span> Clear your browser history.</p>
+          <p><span class="star">⚑</span> Erase your website data.</p>
+          <p><span class="star">⚑</span> Switch to a new phone or browser.</p>
+        </details>
       </div>
-      <div class="fine fine2">
-        <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
+      <div class="fine fine1">
+        <details class="info-more">
+          <summary class="info-sub">Managing Passes</summary>
+          <ol class="steps">
+            <li>Tap the QR code for full screen.</li>
+            <li>Scan to redeem.</li>
+            <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
+          </ol>
+          <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
+          <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
+        </details>
       </div>
       <div class="fine fine1">
         <details class="info-more">
@@ -507,10 +510,12 @@ button.file-btn { border: none; font: inherit; }
 
   function openCamera() {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
-      photo.click();
+      scanFileIn.click();
       return;
     }
     msg.textContent = "";
+    pickBtn.hidden = true;
+    pending = null; showPending();
     var ov = document.createElement("div");
     ov.className = "cam-overlay";
     var video = document.createElement("video");
@@ -577,18 +582,19 @@ button.file-btn { border: none; font: inherit; }
           setTimeout(function () { focusMode("continuous"); }, 1200);
         });
         return video.play().then(function () {
-          status.textContent = "Aim the camera at the QR code until it's in focus. The camera will capture it automatically.";
+          status.textContent = "Fit the whole card in the frame and hold still. It scans on its own.";
           scanLoop(video, scanCanvas);
         });
       })
       .catch(function () {
         stopCam();
-        msg.textContent = "Couldn't open the camera. Check camera access for this site, or try again.";
+        msg.textContent = "Couldn't open the camera. Allow camera access for this site, or choose a photo.";
+        pickBtn.hidden = false;
       });
   }
 
   function scanLoop(video, scanCanvas) {
-    var last = 0;
+    var last = 0, steady = 0, prev = null;
     var ctx = scanCanvas.getContext("2d", { willReadFrequently: true });
     function tick(t) {
       if (!camOv) return;
@@ -603,9 +609,16 @@ button.file-btn { border: none; font: inherit; }
       var data = ctx.getImageData(0, 0, w, h);
       var found = (typeof jsQR === "function") ? jsQR(data.data, w, h) : null;
       if (found && found.data && found.location) {
-        cancelAnimationFrame(camRaf);
-        camRaf = null;
-        captureAndAdd(video, scanCanvas, found);
+        var tl = found.location.topLeftCorner;
+        if (prev && prev.data === found.data && Math.abs(prev.x - tl.x) < 30 && Math.abs(prev.y - tl.y) < 30) steady++; else steady = 1;
+        prev = { data: found.data, x: tl.x, y: tl.y };
+        if (steady >= 3) {
+          cancelAnimationFrame(camRaf);
+          camRaf = null;
+          captureAndAdd(video, scanCanvas, found);
+        }
+      } else {
+        steady = 0; prev = null;
       }
     }
     camRaf = requestAnimationFrame(tick);
@@ -617,9 +630,8 @@ button.file-btn { border: none; font: inherit; }
     full.height = video.videoHeight;
     full.getContext("2d").drawImage(video, 0, 0, full.width, full.height);
     var cs = scanCanvas.width / full.width;
-    var thumb = warpThumb(full, found.location, cs);
     stopCam();
-    foundQR(found.data, thumb, false);
+    finishScan(full, { data: found.data, location: found.location, cs: cs });
   }
 
   if (camBtn) camBtn.addEventListener("click", openCamera);
@@ -762,41 +774,49 @@ button.file-btn { border: none; font: inherit; }
     msg.textContent = expiryText() ? "Check the date, then tap ADD TO PASSBOOK." : "Pick the expiration date, then tap ADD TO PASSBOOK.";
   }
 
+  // canvas holds the whole card; q is the QR code found in it.
+  function finishScan(canvas, q) {
+    busy = true;
+    scanBtn.disabled = true;
+    pending = { code: q.data, thumb: warpThumb(canvas, q.location, q.cs) };
+    showPending();
+    msg.textContent = "Found the QR code. Reading the date...";
+    return readDate(canvas).then(function (d) {
+      if (d) {
+        setDate(d);
+        msg.textContent = "Found the QR code and the date. Check the date, then tap ADD TO PASSBOOK.";
+      } else {
+        msg.textContent = "Found the QR code. Couldn't read a date, so pick it, then tap ADD TO PASSBOOK.";
+      }
+    }).catch(function () {}).then(function () {
+      busy = false;
+      scanBtn.disabled = false;
+    });
+  }
+
   function scanFile(file) {
     if (busy) return;
     busy = true;
     scanBtn.disabled = true;
     pending = null; showPending();
     msg.textContent = "Reading your card...";
-    var canvas;
     fileToCanvas(file).then(function (c) {
-      canvas = c;
-      var q = findQR(canvas);
+      var q = findQR(c);
       if (!q) {
-        msg.textContent = "Couldn't find a QR code on that card. Scan it again with the whole card in view.";
-        return null;
+        msg.textContent = "Couldn't find a QR code on that card. Try again with the whole card in view.";
+        busy = false; scanBtn.disabled = false;
+        return;
       }
-      var thumb = warpThumb(canvas, q.location, q.cs);
-      pending = { code: q.data, thumb: thumb };
-      showPending();
-      msg.textContent = "Found the QR code. Reading the date...";
-      return readDate(canvas).then(function (d) {
-        if (d) {
-          setDate(d);
-          msg.textContent = "Found the QR code and the date. Check the date, then tap ADD TO PASSBOOK.";
-        } else {
-          msg.textContent = "Found the QR code. Couldn't read a date, so pick it, then tap ADD TO PASSBOOK.";
-        }
-      });
+      return finishScan(c, q);
     }).catch(function () {
-      msg.textContent = "Couldn't open that file. Try scanning the card again.";
-    }).then(function () {
-      busy = false;
-      scanBtn.disabled = false;
+      msg.textContent = "Couldn't open that file. Try again.";
+      busy = false; scanBtn.disabled = false;
     });
   }
 
-  scanBtn.addEventListener("click", function () { scanFileIn.click(); });
+  var pickBtn = document.getElementById("pick-btn");
+  pickBtn.addEventListener("click", function () { scanFileIn.click(); });
+  scanBtn.addEventListener("click", function () { if (!busy) openCamera(); });
   scanFileIn.addEventListener("change", function () {
     var file = scanFileIn.files && scanFileIn.files[0];
     scanFileIn.value = "";
