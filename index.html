@@ -156,12 +156,14 @@ header.stack { margin-bottom: -8px; }
 #info-pop .info-more[open] summary::after { content: "\2212"; }
 #info-pop .info-more p { margin-top: 4px; }
 #info-pop .info-foot p { font-size: 0.9em; }
+#info-pop .affil { font-size: 0.9em; }
 #info-pop .os2 { margin-top: 10px; }
 .share-ico { vertical-align: -3px; }
 #info-pop .fine2 p { line-height: calc(1.6em + 4px); }
 .undo-chip { display: inline; font-style: normal; font-weight: 700; font-size: 0.72em; text-transform: uppercase; padding: 0 7px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); line-height: 1.25; vertical-align: 1px; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 button.file-btn { border: none; font: inherit; }
+.tip { margin: -4px 0 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .pend { display: flex; align-items: center; gap: 14px; }
 .pend img { width: 84px; height: 84px; border-radius: 10px; background: #fff; object-fit: contain; flex: none; }
 .pend p { margin: 0; font-size: 0.95rem; line-height: 1.35; }
@@ -191,10 +193,11 @@ button.file-btn { border: none; font: inherit; }
       <div id="info-pop" class="info-pop" hidden></div>
     </div>
     <form id="add-form" class="stack" autocomplete="off">
-      <button type="button" class="file-btn" id="scan-btn"><span class="step-num">1</span>Scan card</button>
+      <button type="button" class="file-btn" id="scan-btn">Scan pass</button>
+      <p class="tip">Tip: tap Choose File, then the three dots, then Scan Documents.</p>
       <input id="scan-file" class="visually-hidden" type="file" accept="image/*,application/pdf">
       <div>
-        <label for="exp-month"><span class="step-num">2</span>Check the expiration date</label>
+        <label for="exp-month">Check the expiration date</label>
         <div class="date-row">
           <select id="exp-month" aria-label="Expiration month"></select>
           <select id="exp-day" aria-label="Expiration day"></select>
@@ -205,10 +208,10 @@ button.file-btn { border: none; font: inherit; }
         <img id="pend-img" alt="QR code found on your card" width="84" height="84">
         <p>QR code found.<br>Check the date, then add it.</p>
       </div>
-      <button type="button" class="file-btn" id="add-btn"><span class="step-num">3</span>Add pass</button>
-      <button type="button" class="linkish" id="cam-btn">Or use the live camera</button>
+      <button type="button" class="file-btn" id="add-btn">Add to Passbook</button>
       <div class="fine">
         <h3 class="info-sub info-sub-lg">Welcome to Passbook</h3>
+        <p class="affil">This program is not affiliated with UC.</p>
         <p>Your passes are saved privately on your device.</p>
         <p>No one can see your information...</p>
         <p>...or help you recover it if it's lost.</p>
@@ -249,9 +252,6 @@ button.file-btn { border: none; font: inherit; }
           <li>Tap ADD.</li>
         </ol>
         </details>
-      </div>
-      <div class="fine fine2 info-foot">
-        <p>This program is not affiliated with UC.</p>
       </div>
       <p class="msg" id="add-msg" role="status" aria-live="polite"></p>
       <input id="photo" class="visually-hidden" type="file" accept="image/*" capture="environment">
@@ -493,7 +493,7 @@ button.file-btn { border: none; font: inherit; }
     } catch (e) {}
   })();
 
-  var camBtn = document.getElementById("cam-btn");
+  var camBtn = document.getElementById("cam-btn"); // live camera button removed from the page
   var camStream = null, camRaf = null, camOv = null;
 
   function stopCam() {
@@ -622,7 +622,7 @@ button.file-btn { border: none; font: inherit; }
     foundQR(found.data, thumb, false);
   }
 
-  camBtn.addEventListener("click", openCamera);
+  if (camBtn) camBtn.addEventListener("click", openCamera);
 
   photo.addEventListener("change", function () {
     var file = photo.files && photo.files[0];
@@ -754,12 +754,12 @@ button.file-btn { border: none; font: inherit; }
     if (pending) { pendImg.src = pending.thumb; pendBox.hidden = false; } else { pendBox.hidden = true; }
   }
 
-  // A QR code was found. fromScan: wait for the person to check the date and tap ADD PASS.
+  // A QR code was found. fromScan: wait for the person to check the date and tap ADD TO PASSBOOK.
   function foundQR(code, thumb, fromScan) {
     pending = { code: code, thumb: thumb };
     showPending();
     if (!fromScan && expiryText()) { commit(); return; }
-    msg.textContent = expiryText() ? "Check the date, then tap ADD PASS." : "Pick the expiration date, then tap ADD PASS.";
+    msg.textContent = expiryText() ? "Check the date, then tap ADD TO PASSBOOK." : "Pick the expiration date, then tap ADD TO PASSBOOK.";
   }
 
   function scanFile(file) {
@@ -783,9 +783,9 @@ button.file-btn { border: none; font: inherit; }
       return readDate(canvas).then(function (d) {
         if (d) {
           setDate(d);
-          msg.textContent = "Found the QR code and the date. Check the date, then tap ADD PASS.";
+          msg.textContent = "Found the QR code and the date. Check the date, then tap ADD TO PASSBOOK.";
         } else {
-          msg.textContent = "Found the QR code. Couldn't read a date, so pick it, then tap ADD PASS.";
+          msg.textContent = "Found the QR code. Couldn't read a date, so pick it, then tap ADD TO PASSBOOK.";
         }
       });
     }).catch(function () {
@@ -804,7 +804,7 @@ button.file-btn { border: none; font: inherit; }
   });
 
   function commit() {
-    if (!pending) { msg.textContent = "Scan your card first."; return; }
+    if (!pending) { msg.textContent = "Scan your pass first."; return; }
     if (!expiryText()) { msg.textContent = "Pick the expiration date first."; return; }
     var p = pending;
     pending = null; showPending();
