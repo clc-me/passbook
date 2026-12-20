@@ -71,7 +71,9 @@ body {
 }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
-.wrap { max-width: 420px; margin: 0 auto; display: grid; gap: 10px; }
+.wrap { max-width: 420px; margin: 0 auto; display: grid; gap: 10px; transition: padding-top 0.3s ease; }
+body.no-passes .wrap { padding-top: 26svh; }
+@media (prefers-reduced-motion: reduce) { .wrap { transition: none; } }
 h1 { font-size: min(calc((100vw - 32px) / 7), 3rem); margin: 0; white-space: nowrap; text-align: center; text-transform: uppercase; color: var(--accent); }
 h2 { font-size: 0.9rem; margin: 0; color: var(--accent); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
@@ -204,6 +206,12 @@ button.file-btn { border: none; font: inherit; }
     </div>
   </header>
 
+
+
+  <section class="stack" aria-label="My passes">
+    <div id="list" class="stack"></div>
+  </section>
+
   <section class="stack" aria-label="Add a pass">
     <form id="add-form" class="stack" autocomplete="off">
       <button type="button" class="file-btn" id="scan-btn">Add a pass</button>
@@ -272,10 +280,6 @@ button.file-btn { border: none; font: inherit; }
       <p class="msg" id="add-msg" role="status" aria-live="polite"></p>
       <input id="photo" class="visually-hidden" type="file" accept="image/*" capture="environment">
     </form>
-  </section>
-
-  <section class="stack" aria-label="My passes">
-    <div id="list" class="stack"></div>
   </section>
 </div>
 
@@ -356,7 +360,7 @@ button.file-btn { border: none; font: inherit; }
     hint.innerHTML = '<p class="disclaimer">Remember: This is an independent app\u2014it cannot communicate directly with the gate scanner, so be sure to select <span class="btn-chip">REDEEMED <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span> to keep an accurate account.</p><p>Tap <span class="btn-chip close-chip">CLOSE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span> to go back</p>';
     sheet.appendChild(hint);
     var done = el("button", "done-btn");
-    done.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    done.innerHTML = '<svg width="36" height="36" style="transform:translateY(-1px)" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     done.setAttribute("aria-label", "Redeemed");
     done.appendChild(document.createTextNode("Redeemed"));
     done.type = "button";
@@ -368,7 +372,7 @@ button.file-btn { border: none; font: inherit; }
     var actions = el("div", "pass-actions");
     actions.appendChild(done);
     var close = el("button", "small close-x");
-    close.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+    close.innerHTML = '<svg width="20" height="20" style="transform:translateY(-1px)" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
     close.setAttribute("aria-label", "Close");
     close.appendChild(document.createTextNode("Close"));
     close.type = "button";
@@ -395,10 +399,8 @@ button.file-btn { border: none; font: inherit; }
 
   function render() {
     list.textContent = "";
-    if (!cards.length) {
-      list.appendChild(el("p", "empty", "\uD83E\uDD37"));
-      return;
-    }
+    document.body.classList.toggle("no-passes", !cards.length);
+    if (!cards.length) return;
     cards.slice().sort(function (a, b) { return expKey(a) - expKey(b); }).forEach(function (c) {
       var panel = el("article", "panel card-block stack");
 
