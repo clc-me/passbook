@@ -132,8 +132,9 @@ input, select, textarea { font-size: 16px !important; }
 .side-col { display: flex; flex-direction: column; gap: 8px; width: 7.5rem; }
 .side-col button { width: 100%; min-height: 44px; }
 .add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: -8px; }
-#list-title { font-size: 1.8rem; margin: 0; }
-.list-head { margin-top: 8px; margin-bottom: 0; }
+.title-row { margin-bottom: 0; }
+.title-row h1 { flex: 1; }
+.title-row .info-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 #add-title { font-size: 1.1rem; margin-bottom: -8px; }
 header.stack { margin-bottom: -8px; }
 .info-btn { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
@@ -185,7 +186,11 @@ button.file-btn { border: none; font: inherit; }
 
 <div class="wrap">
   <header class="stack">
-    <h1>Passbook</h1>
+    <div class="add-head title-row">
+      <h1>Passbook</h1>
+      <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <div id="info-pop" class="info-pop" hidden></div>
+    </div>
   </header>
 
   <section class="stack" aria-label="Add a pass">
@@ -258,12 +263,7 @@ button.file-btn { border: none; font: inherit; }
     </form>
   </section>
 
-  <section class="stack" aria-labelledby="list-title">
-    <div class="add-head list-head">
-      <h2 id="list-title">MY PASSES</h2>
-      <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <div id="info-pop" class="info-pop" hidden></div>
-    </div>
+  <section class="stack" aria-label="My passes">
     <div id="list" class="stack"></div>
   </section>
 </div>
