@@ -670,8 +670,8 @@ button.file-btn { border: none; font: inherit; }
       var sh = sharpness(data.data, w, x0 - size * 0.6, y0 - size * 0.6, x1 + size * 0.6, y1 + size * 0.6);
       run.push({ t: t, data: found.data, cx: cx, cy: cy, size: size, sh: sh });
       if (sh > bestSharp) bestSharp = sh;
-      // Wait about 5 seconds after the QR code is first seen, so the card can be lined up.
-      if (t - run[0].t >= 5000 && run.length >= 10) {
+      // Wait about 3 seconds after the QR code is first seen, so the card can be lined up.
+      if (t - run[0].t >= 3000 && run.length >= 6) {
         var recent = run.slice(-3), ok = recent.every(function (r) { return r.sh >= bestSharp * 0.8; });
         if (ok) {
           cancelAnimationFrame(camRaf);
