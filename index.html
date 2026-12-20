@@ -76,6 +76,7 @@ h1 { font-size: min(calc((100vw - 32px) / 7), 3rem); margin: 0; white-space: now
 h2 { font-size: 0.9rem; margin: 0; color: var(--accent); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .stack { display: grid; gap: 12px; }
+.stack > * { min-width: 0; }
 label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
 button {
   font: inherit; text-transform: uppercase; min-height: 44px; padding: 10px 16px; cursor: pointer;
@@ -84,14 +85,16 @@ button {
 }
 button.used {
   white-space: nowrap;
-  flex: none; width: 7.5rem; min-height: 36px; padding: 6px 12px; border: none; font-size: 0.875rem; font-weight: 700; align-self: flex-start;
+  flex: 1; min-width: 0; align-self: stretch; min-height: 82px; padding: 6px 12px; border: none; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--accent); color: var(--accent-fg);
 }
+.pass-overlay button.done-btn.armed, button.armed { background: #ffffff; color: var(--accent); border: 3px solid var(--accent); }
+button.armed svg { display: none; }
 button.small { min-height: 36px; padding: 6px 12px; font-size: 0.875rem; }
 button.danger { color: var(--warn); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .name { font-weight: 700; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; color: var(--accent); }
 .name-wrap { min-width: 0; }
 .exp { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
@@ -100,7 +103,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .dot { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--dot); }
 .dot.on { background: var(--accent); }
-.actions { display: flex; gap: 10px; align-items: stretch; justify-content: space-between; flex-wrap: wrap; }
+.actions { min-width: 0; display: flex; gap: 10px; align-items: stretch; justify-content: space-between; flex-wrap: nowrap; }
 .warn { color: var(--warn); font-weight: 600; margin: 0; font-size: 0.9rem; }
 .msg { font-size: 0.9rem; color: var(--muted); margin: 0; min-height: 1.3em; }
 .msg.error { color: var(--warn); font-weight: 700; }
@@ -121,10 +124,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .pass-hint .disclaimer { line-height: 1.45; }
 .btn-chip { text-transform: uppercase; display: inline-block; background: var(--accent); color: var(--accent-fg); border-radius: 999px; padding: 1px 10px; font-size: 0.85em; font-weight: 700; line-height: 1.5; vertical-align: 1px; }
 .close-chip { background: #e6e6e6; color: #111111; border: 1px solid #bcbcbc; }
-.pass-overlay .pass-actions { flex: 1; min-height: 0; margin-top: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; }
-.pass-overlay .pass-actions button.done-btn { flex: 1; font-size: 1.8rem; }
+.pass-overlay .pass-actions { flex: 1; min-height: 0; margin-top: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; width: 100%; }
+.pass-overlay .pass-actions button.done-btn { flex: none; min-height: 120px; font-size: 1.8rem; }
 .pass-overlay .pass-actions button.close-x { flex: none; }
-.pass-overlay .pass-actions button { width: 100%; min-height: 60px; padding: 0 16px; border-radius: 10px; display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; gap: 8px; font-size: 1.15rem; }
+.pass-overlay .pass-actions button { width: 100%; min-height: 60px; padding: 0 16px; border-radius: 10px; display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; gap: 6px; font-size: 1.15rem; }
 .pass-overlay button.done-btn { background: var(--accent); color: var(--accent-fg); border: none; font-weight: 700; }
 .pass-overlay button.close-x { color: #111111; background: #e6e6e6; border: 1px solid #bcbcbc; }
 input, select, textarea { font-size: 16px !important; }
@@ -133,7 +136,7 @@ input, select, textarea { font-size: 16px !important; }
 .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
 .fine { display: grid; gap: 4px; font-size: 0.85em; font-weight: 400; font-style: italic; color: var(--muted); }
 .fine p { margin: 0; }
-.card-block { padding-top: 18px; }
+.card-block { padding-top: 10px; }
 .side-col { display: flex; flex-direction: column; gap: 8px; width: 7.5rem; }
 .side-col button { width: 100%; min-height: 44px; }
 .add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: -8px; }
@@ -284,6 +287,7 @@ button.file-btn { border: none; font: inherit; }
   var CARD_NAME = "Parking Pass";
   var TOTAL = 10;
   var armedId = null;
+  var redeemArmedId = null, redeemTimer = null, undoArmedId = null, undoTimer = null;
   var armedTimer = null;
 
   function load() {
@@ -346,12 +350,12 @@ button.file-btn { border: none; font: inherit; }
     big.alt = "QR code for " + c.name;
     sheet.appendChild(big);
     var hint = el("div", "pass-hint");
-    hint.innerHTML = '<p class="disclaimer">Remember: This is an independent app\u2014it cannot communicate directly with the gate scanner, so be sure to select REDEEMED to keep an accurate account.</p><p>Tap <span class="btn-chip close-chip">CLOSE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span> to go back</p>';
+    hint.innerHTML = '<p class="disclaimer">Remember: This is an independent app\u2014it cannot communicate directly with the gate scanner, so be sure to select <span class="btn-chip">REDEEMED <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span> to keep an accurate account.</p><p>Tap <span class="btn-chip close-chip">CLOSE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span> to go back</p>';
     sheet.appendChild(hint);
     var done = el("button", "done-btn");
     done.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     done.setAttribute("aria-label", "Redeemed");
-    done.appendChild(document.createTextNode(" Redeemed"));
+    done.appendChild(document.createTextNode("Redeemed"));
     done.type = "button";
     done.disabled = c.left === 0;
     done.addEventListener("click", function () {
@@ -363,7 +367,7 @@ button.file-btn { border: none; font: inherit; }
     var close = el("button", "small close-x");
     close.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
     close.setAttribute("aria-label", "Close");
-    close.appendChild(document.createTextNode(" Close"));
+    close.appendChild(document.createTextNode("Close"));
     close.type = "button";
     actions.appendChild(close);
     ov.appendChild(sheet);
@@ -451,22 +455,42 @@ button.file-btn { border: none; font: inherit; }
       }
 
       var actions = el("div", "actions");
-      var used = el("button", "used", c.left === 0 ? "No uses left" : "Redeemed");
+      var redeemArmed = redeemArmedId === c.id && c.left > 0;
+      var used = el("button", redeemArmed ? "used armed" : "used", c.left === 0 ? "No uses left" : (redeemArmed ? "Confirm?" : "Redeemed"));
       used.type = "button";
       used.disabled = c.left === 0;
-      if (c.left > 0) used.insertAdjacentHTML("beforeend", '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="margin-left:6px;vertical-align:-2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      if (c.left > 0 && !redeemArmed) used.insertAdjacentHTML("beforeend", '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
       used.setAttribute("aria-label", "Mark " + c.name + " as redeemed, " + Math.max(0, c.left - 1) + " left");
       used.addEventListener("click", function () {
+        if (redeemArmedId !== c.id) {
+          redeemArmedId = c.id;
+          clearTimeout(redeemTimer);
+          redeemTimer = setTimeout(function () { redeemArmedId = null; render(); }, 4000);
+          render();
+          return;
+        }
+        clearTimeout(redeemTimer);
+        redeemArmedId = null;
         c.left = Math.max(0, c.left - 1);
         save(); render();
       });
       actions.appendChild(used);
 
       var side = el("div", "side-col");
-      var undo = el("button", "small", "Undo");
+      var undoArmed = undoArmedId === c.id && c.left < TOTAL;
+      var undo = el("button", undoArmed ? "small armed" : "small", undoArmed ? "Confirm?" : "Undo");
       undo.type = "button";
       undo.disabled = c.left >= TOTAL;
       undo.addEventListener("click", function () {
+        if (undoArmedId !== c.id) {
+          undoArmedId = c.id;
+          clearTimeout(undoTimer);
+          undoTimer = setTimeout(function () { undoArmedId = null; render(); }, 4000);
+          render();
+          return;
+        }
+        clearTimeout(undoTimer);
+        undoArmedId = null;
         c.left = Math.min(TOTAL, c.left + 1);
         save(); render();
       });
@@ -670,8 +694,8 @@ button.file-btn { border: none; font: inherit; }
       var sh = sharpness(data.data, w, x0 - size * 0.6, y0 - size * 0.6, x1 + size * 0.6, y1 + size * 0.6);
       run.push({ t: t, data: found.data, cx: cx, cy: cy, size: size, sh: sh });
       if (sh > bestSharp) bestSharp = sh;
-      // Wait about 1 second after the QR code is first seen, so the card can be lined up.
-      if (t - run[0].t >= 1000 && run.length >= 4) {
+      // No timed delay. Capture as soon as the code is steady and sharp for two checks in a row.
+      if (run.length >= 2) {
         var recent = run.slice(-3), ok = recent.every(function (r) { return r.sh >= bestSharp * 0.8; });
         if (ok) {
           cancelAnimationFrame(camRaf);
@@ -991,7 +1015,7 @@ button.file-btn { border: none; font: inherit; }
     cards.unshift({ id: uid(), name: CARD_NAME, exp: exp, code: code, left: TOTAL, img: thumb || "", added: addedAt });
     save(); render();
     form.reset();
-    msg.textContent = "Added on " + fmtDay(addedAt) + ". " + exp + ".";
+    msg.textContent = "";
     scanBtn.focus();
     resetManual();
   }
