@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Passbook">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#1c1c1e">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR pass by taking a photo of it, set the expiration date, then tap Done each time you use it. Data is saved on this device only.">
+<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR pass by taking a photo of it, set the expiration date, then tap Redeem each time you use it. Data is saved on this device only.">
 <style>
 :root {
   --bg: #ffffff;
@@ -31,31 +31,31 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000;
-    --surface: #141414;
+    --bg: #1c1c1e;
+    --surface: #000000;
     --fg: #ffffff;
     --muted: #b8b8b8;
     --accent: #c8102e;
     --accent-fg: #ffffff;
-    --line: #333333;
+    --line: #48484a;
     --dot: #3d3d3d;
     --warn: #ff5a6e;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #000000;
-  --surface: #141414;
+  --bg: #1c1c1e;
+  --surface: #000000;
   --fg: #ffffff;
   --muted: #b8b8b8;
   --accent: #c8102e;
   --accent-fg: #ffffff;
-  --line: #333333;
+  --line: #48484a;
   --dot: #3d3d3d;
   --warn: #ff5a6e;
   color-scheme: dark;
 }
-html { background: #000; font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
+html { background: #1c1c1e; font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0;
   background: var(--bg);
@@ -104,7 +104,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .msg { font-size: 0.9rem; color: var(--muted); margin: 0; min-height: 1.3em; }
 .msg.error { color: var(--warn); font-weight: 700; }
 .msg.error::before { content: "!"; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; background: var(--warn); color: #ffffff; margin-right: 6px; font-weight: 700; }
-.empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; }
+.empty { color: var(--muted); text-align: center; padding: 24px 8px; margin: 0; font-size: 3rem; line-height: 1.2; }
 .note { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #ffffff; color: var(--accent); font-size: 0.8rem; font-weight: 700; margin-right: 8px; vertical-align: middle; }
 .file-btn .step-num { background: #ffffff; color: var(--accent); }
@@ -132,7 +132,8 @@ input, select, textarea { font-size: 16px !important; }
 .side-col { display: flex; flex-direction: column; gap: 8px; width: 7.5rem; }
 .side-col button { width: 100%; min-height: 44px; }
 .add-head { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: -8px; }
-#list-title { font-size: 1.3rem; margin-top: 8px; margin-bottom: -12px; }
+#list-title { font-size: 1.8rem; margin: 0; }
+.list-head { margin-top: 8px; margin-bottom: 0; }
 #add-title { font-size: 1.1rem; margin-bottom: -8px; }
 header.stack { margin-bottom: -8px; }
 .info-btn { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
@@ -187,14 +188,9 @@ button.file-btn { border: none; font: inherit; }
     <h1>Passbook</h1>
   </header>
 
-  <section class="panel stack" aria-labelledby="add-title" style="padding-top: 6px;">
-    <div class="add-head">
-      <h2 id="add-title">ADD A PASS</h2>
-      <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <div id="info-pop" class="info-pop" hidden></div>
-    </div>
+  <section class="stack" aria-label="Add a pass">
     <form id="add-form" class="stack" autocomplete="off">
-      <button type="button" class="file-btn" id="scan-btn">Scan pass</button>
+      <button type="button" class="file-btn" id="scan-btn">Add a pass</button>
       <button type="button" class="linkish" id="pick-btn" hidden>Choose a photo</button>
       <input id="scan-file" class="visually-hidden" type="file" accept="image/*,application/pdf">
       <div id="date-wrap" hidden>
@@ -231,8 +227,8 @@ button.file-btn { border: none; font: inherit; }
           <summary class="info-sub">Managing Passes</summary>
           <ol class="steps">
             <li>Tap the QR code for full screen.</li>
-            <li>Scan to redeem.</li>
-            <li>Tap <span class="btn-chip">Done</span> to confirm.</li>
+            <li>Scan at the gate.</li>
+            <li>After the gate scans it, tap <span class="btn-chip">Redeem</span> to count the use.</li>
           </ol>
           <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
           <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
@@ -263,7 +259,11 @@ button.file-btn { border: none; font: inherit; }
   </section>
 
   <section class="stack" aria-labelledby="list-title">
-    <h2 id="list-title">MY PASSES</h2>
+    <div class="add-head list-head">
+      <h2 id="list-title">MY PASSES</h2>
+      <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <div id="info-pop" class="info-pop" hidden></div>
+    </div>
     <div id="list" class="stack"></div>
   </section>
 </div>
@@ -313,12 +313,12 @@ button.file-btn { border: none; font: inherit; }
     big.alt = "QR code for " + c.name;
     sheet.appendChild(big);
     var hint = el("div", "pass-hint");
-    hint.innerHTML = '<p>Tap <span class="btn-chip">DONE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span> to redeem</p><p>Tap <span class="btn-chip close-chip">CLOSE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span> to go back</p>';
+    hint.innerHTML = '<p>After the gate scans, tap <span class="btn-chip">REDEEM <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span> to count the use</p><p>Tap <span class="btn-chip close-chip">CLOSE <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span> to go back</p>';
     sheet.appendChild(hint);
     var done = el("button", "done-btn");
     done.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    done.setAttribute("aria-label", "Done");
-    done.appendChild(document.createTextNode(" Done"));
+    done.setAttribute("aria-label", "Redeem");
+    done.appendChild(document.createTextNode(" Redeem"));
     done.type = "button";
     done.disabled = c.left === 0;
     done.addEventListener("click", function () {
@@ -356,7 +356,7 @@ button.file-btn { border: none; font: inherit; }
   function render() {
     list.textContent = "";
     if (!cards.length) {
-      list.appendChild(el("p", "empty", "No passes yet. Add your first one above."));
+      list.appendChild(el("p", "empty", "\uD83E\uDD37"));
       return;
     }
     cards.slice().sort(function (a, b) { return expKey(a) - expKey(b); }).forEach(function (c) {
@@ -417,11 +417,11 @@ button.file-btn { border: none; font: inherit; }
       }
 
       var actions = el("div", "actions");
-      var used = el("button", "used", c.left === 0 ? "No uses left" : "Done");
+      var used = el("button", "used", c.left === 0 ? "No uses left" : "Redeem");
       used.type = "button";
       used.disabled = c.left === 0;
       if (c.left > 0) used.insertAdjacentHTML("beforeend", '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="margin-left:6px;vertical-align:-2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-      used.setAttribute("aria-label", "Mark " + c.name + " as done, " + Math.max(0, c.left - 1) + " left");
+      used.setAttribute("aria-label", "Mark " + c.name + " as redeemed, " + Math.max(0, c.left - 1) + " left");
       used.addEventListener("click", function () {
         c.left = Math.max(0, c.left - 1);
         save(); render();
@@ -593,13 +593,28 @@ button.file-btn { border: none; font: inherit; }
       });
   }
 
+  // Edge strength inside a box: higher means a sharper picture.
+  function sharpness(d, w, x0, y0, x1, y1) {
+    x0 = Math.max(1, Math.floor(x0)); y0 = Math.max(1, Math.floor(y0));
+    x1 = Math.min(w - 2, Math.floor(x1)); y1 = Math.min(Math.floor(d.length / 4 / w) - 2, Math.floor(y1));
+    var sum = 0, n = 0, x, y, i;
+    for (y = y0; y < y1; y += 2) {
+      for (x = x0; x < x1; x += 2) {
+        i = (y * w + x) * 4;
+        sum += Math.abs(d[i + 1] - d[i + 1 + 4]) + Math.abs(d[i + 1] - d[i + 1 + w * 4]);
+        n++;
+      }
+    }
+    return n ? sum / n : 0;
+  }
+
   function scanLoop(video, scanCanvas) {
-    var last = 0, hits = [];
+    var last = 0, run = [], bestSharp = 0, lastSeen = 0;
     var ctx = scanCanvas.getContext("2d", { willReadFrequently: true });
     function tick(t) {
       if (!camOv) return;
       camRaf = requestAnimationFrame(tick);
-      if (t - last < 150 || video.readyState < 2 || !video.videoWidth) return;
+      if (t - last < 120 || video.readyState < 2 || !video.videoWidth) return;
       last = t;
       var w = Math.min(1280, video.videoWidth);
       var h = Math.round(video.videoHeight * (w / video.videoWidth));
@@ -608,12 +623,23 @@ button.file-btn { border: none; font: inherit; }
       ctx.drawImage(video, 0, 0, w, h);
       var data = ctx.getImageData(0, 0, w, h);
       var found = (typeof jsQR === "function") ? jsQR(data.data, w, h) : null;
-      var now = t;
-      hits = hits.filter(function (h) { return now - h.t < 1500; });
-      if (found && found.data && found.location) {
-        hits.push({ t: now, data: found.data });
-        var same = hits.filter(function (h) { return h.data === found.data; }).length;
-        if (same >= 2) {
+      if (!(found && found.data && found.location)) { if (t - lastSeen > 500) { run = []; bestSharp = 0; } return; }
+      lastSeen = t;
+      var L = found.location, xs = [L.topLeftCorner.x, L.topRightCorner.x, L.bottomLeftCorner.x, L.bottomRightCorner.x], ys = [L.topLeftCorner.y, L.topRightCorner.y, L.bottomLeftCorner.y, L.bottomRightCorner.y];
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var size = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      // QR must be big enough to read and near the middle of the picture.
+      if (size < w * 0.10 || Math.abs(cx - w / 2) > w * 0.3 || Math.abs(cy - h / 2) > h * 0.3) { run = []; return; }
+      var prev = run.length ? run[run.length - 1] : null;
+      var steady = prev && prev.data === found.data && Math.hypot(cx - prev.cx, cy - prev.cy) < w * 0.05 && Math.abs(size - prev.size) < size * 0.18;
+      if (!steady) run = [];
+      var sh = sharpness(data.data, w, x0 - size * 0.6, y0 - size * 0.6, x1 + size * 0.6, y1 + size * 0.6);
+      run.push({ t: t, data: found.data, cx: cx, cy: cy, size: size, sh: sh });
+      if (sh > bestSharp) bestSharp = sh;
+      // Wait about 5 seconds after the QR code is first seen, so the card can be lined up.
+      if (t - run[0].t >= 5000 && run.length >= 10) {
+        var recent = run.slice(-3), ok = recent.every(function (r) { return r.sh >= bestSharp * 0.8; });
+        if (ok) {
           cancelAnimationFrame(camRaf);
           camRaf = null;
           captureAndAdd(video, scanCanvas, found);
