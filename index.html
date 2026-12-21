@@ -181,6 +181,18 @@ header.stack { margin-bottom: -8px; }
 #info-pop .fine2 p { line-height: calc(1.6em + 4px); }
 .undo-chip { display: inline; font-style: normal; font-weight: 700; font-size: 0.72em; text-transform: uppercase; padding: 0 7px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); line-height: 1.25; vertical-align: 1px; }
 .info-pop { position: absolute; right: 0; top: 100%; z-index: 20; width: min(86vw, 320px); box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.welcome-ov { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.welcome-card { max-height: calc(100vh - 32px); max-height: calc(100svh - 32px); overflow: hidden; width: 100%; max-width: 360px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.welcome-card .w-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; }
+.welcome-card .w-btns { flex: none; }
+.welcome-card h2 { margin: 0; font-size: 1.5rem; color: var(--accent); }
+.welcome-card p { margin: 0; line-height: 1.5; font-size: 1.05rem; }
+.welcome-card .w-os { margin: 8px 0 -4px; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.welcome-card .w-step { display: flex; align-items: center; gap: 14px; font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+.welcome-card .w-ico { flex: none; width: 46px; height: 46px; border-radius: 11px; background: #fff; color: #111; display: flex; align-items: center; justify-content: center; }
+.welcome-card .w-ico svg { width: 30px; height: 30px; }
+.welcome-card .w-ico svg text { font-size: 13px; }
+.welcome-card .w-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 button.file-btn { border: none; font: inherit; }
 .tip { margin: -4px 0 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .pend { display: flex; align-items: center; gap: 14px; }
@@ -559,6 +571,122 @@ button.file-btn { border: none; font: inherit; }
       if (!pop.hidden && !pop.contains(e.target) && !infoBtn.contains(e.target)) setInfo(false);
     });
     // The info box no longer opens by itself. People open it with the i button.
+  })();
+
+  var installEvt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    installEvt = e;
+    if (window.__welcomeInstall) window.__welcomeInstall();
+  });
+  // First-run welcome. Shows once, only while there are no passes.
+  (function () {
+    var KEY = "passbook.welcomeSeen.v1";
+    function seen() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+    function markSeen() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+    if (seen() || cards.length) return;
+    var standalone = (window.navigator.standalone === true) ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    var ov = document.createElement("div");
+    ov.className = "welcome-ov";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    var outer = document.createElement("div");
+    outer.className = "welcome-card";
+    var card = document.createElement("div");
+    card.className = "w-scroll";
+    outer.appendChild(card);
+    var h = document.createElement("h2");
+    h.textContent = "Welcome to Passbook";
+    card.appendChild(h);
+    function para(t) { var p = document.createElement("p"); p.textContent = t; card.appendChild(p); return p; }
+    var btns = document.createElement("div");
+    btns.className = "w-btns";
+    function btn(label, cls, fn) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = cls || "";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      btns.appendChild(b);
+      return b;
+    }
+    function close() { markSeen(); if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    if (standalone) {
+      var p1 = para("To scan your passes, Passbook needs to use your camera. Tap ALLOW CAMERA, then tap Allow when your phone asks.");
+      para("Keep your paper cards. If this app is deleted, the passes saved in it can be lost.");
+      var allow = btn("Allow camera", "file-btn", function () {
+        allow.disabled = true;
+        function done(ok) {
+          if (ok) { close(); return; }
+          p1.textContent = "The camera is blocked. You can turn it on later in your phone's Settings. You can still add passes from a photo.";
+          allow.hidden = true;
+          later.textContent = "Got it";
+        }
+        try {
+          navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(function (st) {
+            st.getTracks().forEach(function (t) { t.stop(); });
+            done(true);
+          }, function () { done(false); });
+        } catch (e) { done(false); }
+      });
+      var later = btn("Not now", "", close);
+    } else {
+      para("Add Passbook to your Home Screen so it works like an app.");
+      function step(svg, text) {
+        var r = document.createElement("div");
+        r.className = "w-step";
+        var ic = document.createElement("span");
+        ic.className = "w-ico";
+        ic.innerHTML = svg;
+        var tx = document.createElement("span");
+        tx.textContent = text;
+        r.appendChild(ic);
+        r.appendChild(tx);
+        card.appendChild(r);
+      }
+      function head(t) { var d = document.createElement("h3"); d.className = "w-os"; d.textContent = t; card.appendChild(d); }
+      var ICO_DOTS = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18" cy="12" r="1.9" fill="currentColor"/></svg>';
+      var ICO_SHARE = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var ICO_MORE = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var ICO_PLUS = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      var ICO_ADD = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><text x="17" y="22" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="14" font-weight="700" fill="currentColor">Add</text></svg>';
+      var ICO_PAGE = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="9" height="6" rx="1.5" fill="currentColor"/><circle cx="8" cy="4.6" r="1.8" fill="currentColor"/><circle cx="12.6" cy="8" r="1.6" fill="currentColor"/><path d="M3.5 15.5h17M3.5 20h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      head("iPhone (Safari)");
+      step(ICO_PAGE, "1. Tap the menu button, the puzzle piece above two lines, next to the web address.");
+      step(ICO_SHARE, "2. Tap SHARE.");
+      step(ICO_MORE, "3. If you don't see ADD TO HOME SCREEN, tap VIEW MORE.");
+      step(ICO_PLUS, "4. Tap ADD TO HOME SCREEN.");
+      step(ICO_ADD, "5. Tap ADD in the top right corner.");
+      head("Android (Chrome)");
+      step(ICO_DOTS, "1. Tap the menu button (three dots, top right).");
+      step(ICO_PLUS, "2. Tap ADD TO HOME SCREEN or INSTALL APP.");
+      step(ICO_ADD, "3. Tap ADD or INSTALL to confirm.");
+      para("Then open Passbook from your Home Screen and scan your passes there.");
+      para("Keep your paper cards. If the app is deleted, the passes saved in it can be lost.");
+      if (navigator.share && !/Android/i.test(navigator.userAgent)) {
+        btn("Open share menu", "file-btn", function () {
+          navigator.share({ title: "Passbook", url: location.href.split("#")[0] }).catch(function () {});
+        });
+      }
+      window.__welcomeInstall = function () {
+        if (!installEvt || card.querySelector(".w-install")) return;
+        var ib = document.createElement("button");
+        ib.type = "button";
+        ib.className = "file-btn w-install";
+        ib.textContent = "Install app";
+        ib.addEventListener("click", function () {
+          installEvt.prompt();
+          installEvt.userChoice.then(function () { close(); }, function () {});
+        });
+        btns.insertBefore(ib, btns.firstChild);
+      };
+      if (installEvt) window.__welcomeInstall();
+      btn("Got it", "", close);
+    }
+    outer.appendChild(btns);
+    ov.appendChild(outer);
+    document.body.appendChild(ov);
   })();
 
   var camBtn = document.getElementById("cam-btn"); // live camera button removed from the page
