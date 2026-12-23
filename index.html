@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Passbook</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,7 +55,7 @@
   --warn: #ff5a6e;
   color-scheme: dark;
 }
-html { background: #1c1c1e; font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
+html { overscroll-behavior-y: none; background: #1c1c1e; font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0;
   background: var(--bg);
@@ -153,7 +153,7 @@ input, select, textarea { font-size: 16px !important; }
 .lw-b { color: var(--accent); }
 .title-row .info-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 #add-title { font-size: 1.1rem; margin-bottom: -8px; }
-header.stack { margin-bottom: -8px; }
+header.stack { margin-bottom: 6px; padding-top: 10px; }
 .info-btn { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
 .info-btn .ico-x { display: none; }
 .info-btn.open .ico-x { display: block; }
@@ -193,6 +193,13 @@ header.stack { margin-bottom: -8px; }
 .welcome-card .w-ico svg { width: 30px; height: 30px; }
 .welcome-card .w-ico svg text { font-size: 13px; }
 .welcome-card .w-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.acct { gap: 10px; margin-top: 6px; }
+.acct[hidden] { display: none !important; }
+.acct-msg { margin: 0; text-align: center; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+.acct-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-weight: 700; font-size: 0.95rem; text-transform: uppercase; cursor: pointer; }
+.auth-lab { font-weight: 700; font-size: 0.95rem; }
+.auth-in { width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #000; color: #fff; padding: 0 12px; font: inherit; }
+.auth-err { min-height: 1.2em; color: var(--warn); font-size: 0.95rem; }
 button.file-btn { border: none; font: inherit; }
 .tip { margin: -4px 0 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .pend { display: flex; align-items: center; gap: 14px; }
@@ -216,7 +223,7 @@ button.file-btn { border: none; font: inherit; }
 <div class="wrap">
   <header class="stack">
     <div class="add-head title-row">
-      <h1 aria-label="Passbook"><img class="logo-mark" alt="" src="data:image/png;base64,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"><span class="logo-word"><span class="lw-a">Pass</span><span class="lw-b">book</span></span></h1>
+      <h1 aria-label="Passbook"><img class="logo-mark" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHQAAABgCAYAAADM3VaqAAAOy0lEQVR4Xu1dCWwc1Rn+3swePmPHdhxyQCBF5KAgKCqQliCgFCooR8WRVuVSExCngJCiHkIUqFSVQ0CDShPKVQloBRUpECSEElQCgbaCgOqQxDmANCFRIE4ce23Huzuv+t68t1476z3s2d3ZZT5pCVnPeGbeN//77z8CGSCltIQQjvmRlLIdQB0AficynROgaJAALABfCSF6eRUpJTkQ6RwZHEIODxZCSCllLYBLAJwH4HgAEwEkA0JLDkPo5wDWAXhBCPGuJnaY4BEpQjXrpJ1kfh/APQDmlfz2A+RCP4CXATwohFgnpbSFEBS0IULTRVhKeSeAewFEKd1p22yw1ZYX5IIfW9/GFwAWCCHeSVeRiiTzhSbz9/oEsm5ODuAfkFRyEwKwS5O6xnDI/VXtw1LKswGsBBDWbwIVcQD/wgjcZwDOEEJ8Ti4NmbRgfwsgEpBZMeDuSVKPpIokmeTOSCGt2VO0vgwks3KgSARwEYCjadAa8uiaKHVaOc8SQHsp5KwJAD0TWDpoQD9T/T1YpoqDEcKTDYEMIJDhAJUJ404eLaWcYPbglGMaoOJgCKVx1GK22CBoUPlI0KgNdGb1QAllQGiVISC0yhAQWmUICK0yBIRWGQJCqwwBoVWGgNAqA7Pe/oGTKjQcB+hfSxZHuZ9MkJJlGmnJirEgj+uUAf4i1PJqw8gRyRxG9niinuM5tzjwDaHOYByDO3aPv+qXa5x0EJrYhFBLs5vhHbHuvI4zODi6BOcLKWFFI4hMOyzfM4qOshMqHQfCstC/aRs65l8OEbbHlWYXIRvxvV2Y/subcMS9iyGTSfVdilhHYuOlN6CvoxNWXS3GvM1bFpzePtR/+zgc98+/FZ2ofFF2QlOQEjKRAAT1m6oLz/cZXKg0r1vpqH5PcrSMoPtz80kRmu/1lO6FegnVdRL+yjz6h1CCOlTww0VPpklqrsoYGkDuIru/I4tBpNhwf87jHRKvjKTUW5EF7nV4j+61clynDPAXoVxVLq4QOOa5R1Fz5DQttTmMJelAhML4dPF96Fn7AUSu48mJbSHZ3YPpd92C1kt+AGdgUH2XDTLpwKqJ4svnV2Dn/cthhX22fLpY15doOHEuItOnFHRvoaZGV7LzsT6FUC9LdObhqDv2mIKuE50xHeB2G2EJs7/glZ/gOZxYvzKYlJ7KKjZaJ6pjk4XpXpJ6cFDpUVrZuaCO4XV4Tr46t8Tw355hYGk9JQS6XnkTB9b8G1ZdnTZihLJe7Qn1mHrbQuU65NSbo4HEWBaskEDfhi3Y8/SLals1xg9/7hwcxGHX/hg1M2f4Um+mw7+EGgiBfSvfwo7lf0TYblVEckuViCPc2o4pN1wBkIDxwhIY2LQV2x94ECGrGdJxrVfq44TsQfNZ30HN0azD8jf8Tyg7phrqEQ61Idw2MbWtysGE+ruXW5+IRBCOtiHUPEG/OK7lLHqiED7Ul5lQEYQaXUodafSk60d67AMafczrGD/W0n6t9j/9joogNKUfjX+Z/qfXGPm7c/m0PkNFEEppkTIOGddSSeuU/x/PYQEXCiWh+jopCbUg4/EhI8m/UKERQ6jp1Gb+im1qBcbdigu7vg7hiS0ITWx2t0ISOhhHqKXJex3a2gK7aYQOjYYhwv7zOXW3oEk/0AUVJJTksS+UXxi/1Ew7KT+xjoPDf30Tpt2xaDh5apSEUAaTiseOM/VGvdl0xqn41qbVh74kUsKe4AYtVKC//DDt+elxBG5XcRL6FYCFADi65kx2AwM4Qt9zhuRTiUAHPukosqz6OvXJCB5HQtUj5or5ZgC3WW7pDOtFQgi1cthL5uOcQSYPxngd70BhU9IIYD2AVwD8F8BOALtDQogYgNf19Z6RUk4HcDuAW9La80suqVZDnRtbzRFfTQUg1H4TKoxU5jNrohC2rT5ZIQSsqLvtipoI51J4R1H+MGRyxM1DAJ4XQuxNP13pUI5GMRIphNgB4A4pZSeApSUlNbVGEluu+xXshqHIUHZIwLbRu269ynEmug/kXCIlkY0N2PXYX7DvtdVw4gmO9Ml6Hkm0wmH0b/scdmOD0uMlhJlXtAXA5Rxpo7kz0kruHEVo+pwb3avP4VPL9Fv4aNrsheJJKtNZITuV4O5evTYV5sud8Xbre0imVRuF6LXd9NYocCXSglVXg76OTYh90KH1Zi6pE2oHENEI7PpaJJk8zyXZ3sCoPk49uUwI8ZGUktwlR04TO8Rt0RNRzHQUknoagCuKPRaOgYL4/i4IPUlHpcAKDIAn9h+A6LEQT+5Fsrdv1KVMdO1HvLcLVowznNQLXdCyO7EYnFgfkjKGxL7ugs4dBxhFuU+TyWFTGX22jH6onibGdn0+6WN6KEOjFpXCnj4HzGJGJk/C9DtvhrApBbnOGh0qzxnrQ9PZ33UPYhJasabPEQKTr/8p4rv2uOE8Z4wXs5ipiSN6xNSx32x+MHrzY0DZOHySUcsjRyXHjIrTeBXA+cGUlLLAzCN6SAixZORgzZEYNVKkpVTNkZNSrtWEjvF1zgPKffCiLpeQQ+UoGaCCE149CatQiqtHaQyQ1PfNCL9sq5lv6M+rlc6yV7pGUSlQZAK8hDGGBgFs0UKW9VX0D6FKsLwQm7SK9q8hRrftXZgVHiV84jEyZVMK/m4MJaD+hX47VWiWY2vU041py9Unc3YuY25qSlWuXzYusODPk96WNB1aoDviU5iEySlCiJdISLb7zGblmsGO39OhQTPY0VO3Jb1yftOCm4eq3McIEbIQ39eNKTdciam3L3Qr54thtNDdKc1uYPToNgCnA2pObsbx5ERGHaqjRfyTvudvdKTI+ENFgTNwEH3rN6ciRYqEAl8dWsn0Qxk0iO/+crjS8BLp2R1dR1xEGL9zJoDrhRB3kR8zSn7kdYcRqrdZSqaq7ZBSLgHASFFRyXQ3c6FCd6a3JXmg121nUNtm1l0m1RZo1dfDrqtBsq+veDVAmszBnbtV7dGoWSBvYUhljH2HDsvaevtlDDe1QCY4r4wjHRek31kD4FYAHFdeuhSadBidVCTO+N2diEyZVEDlfAi7lj7rSjltB08s5uFgeJIZnT3P/h3bbr0bdXOPweyXHkdkCjOPRTXGzF7FuYxLqUZJqrk7s6OmB+eVnymlrNf7NNNnxhAqC9qv/BHCk9sKunbXijcRW7e+4BhwPjBk7n3xdWy57hewGxrQ/d57iH28AZGpk4unq4dgtirm8EjqsQD+DKAjPUAfklKyqPUaAPMBsCfgJJ1ALWvVAoPeKtnMdsMsJZQqusSt2dT+FMGyNWR2rVyFzqsXIzShEYmubrRdfAEmzD9ZxYOFVZKgSDqpzFdfpSNIzI+uYrKbW+5kRvEBTEp7G4qvM3NApbhUX6eF2Efr0d/5KaxIWmKZlQw1UTSfczoEm4YKrc4z3Wa5cqCq7CSE/aveRedPboVdW6tetqaz5mHWc4+6PabKMMr1RJ7BkEqOOBb3XP2bOdX6fWMUMddkilzTa4vKDyGwe9kL2PGnxxGJtGqdylaIOMLt7Tipc7Uq6ioIKctUpNymTDA1RD1rP8SmS29UxCZ6etF46olKd5JM43aVGCSVW4Ip7iMO8j+GUJJoDijdu5YnuHBhu1m12acKrVn11zzGqj9KpZTKVbJqazKSYsjs/bADGy6+zj2+fwD1x83G7JeXw2anm+4+LyPIlalYULzlCv35A6pgzK1mH/kpCHr6SXzPXqw/9yp8eOzZ2P/G27obe6gK37Tx932yGRsvulYRz86zmm/MwJx/PIHwpBY/kJkRlUGoR1ChRSFw4O1/oevNN5Dc242Nl93okhqy3VYLHVka2LYdGy5YhMS+A4CTRGTaZMx57UlEph/mBjDGWTZaLFQGocbgYfVB+qdAi1aRICUmnH4ymk49TUke9WI6qTTGGDTYcMFCDO7ao64Xam3G3NeeQs1Rh2vC/bts/r2zNLAVwZEDcPpGfAYGCnvR9QsQbm/DnBXLUX/CXCR7Y8pK5mSU7lXvKnfkk/N/hoGt22FFwqoYbM6rT6J21kxXrxYjLuwh8s2Hlg9SYuriRWhb8EPXPTFBLkZLIiE39FZI5TxJdRwVtCBRlESWf9p1tei8egki7a3o37jVbfq1bcxe8QTqj5/jp6r5rPAtocr4oaHiOGqr4yeja2GOs8y4tzzAIARJbW91Sb1wEXo/6FDbb//mz1zLN5nEnJeXofGUEyqGTF9buZwCpup0czTaqgBEJDx0bJ4xXDVnKDlEasNJ30S8a59aFLbgz/rrUjSdOU9HiUoSBfIE/pLQtMr5nQ8sQ7itJb9BGNx+w7YrXTVR5fznA9VqQVIntShJ3XzNEvRt6MRRD9+NieedqSXTX0uUC766Wy4wE9Qk9otHnnYtylxPoMF3IdRYr6rhRSw2VI+bCyTVkYrUuSufgtPXnxoZV6qiNS/hG0Kp0xLdPSnDxyU3/62OxCf7B9RQxkSyB06/ioTlB7pCOhxYxnCeJyg7oUYCQ40NaD5n/rjdAr4IbFaim6GQr69qjuP27dOgQT5gDwt7Qd8BQDOydMnsAF7BcPY/VpeUXUKHYax9JplQmgIu38FfhJrGogBjRkWE/gLkj4DQKkNAaJUhILTKEBBaZQgIrTIEhFYZAkKrDAGhVYaA0CqDITRXv14A/0ONrzRtD/knHgP4DWZCDSdz7iahnOa4PfUPhwWoRFA6twoh4uzW7gHAyY75tEoH8B/MZJT/8NaMDn0eUB1oAamVBdPDy5G4axSheq4CR79xMrIZQxagMmAIfUoI8Slb81Urmh66cD+g5rGqOayV8Txfa3C8Krl6C8AfzFwpM4uIf1KPLtCk0uolqYE74z+QE0MmZxbdpseUK8FMlb1yTLmevMlZC88Aai4OQbE2hUj5lskG8BbGNTENvgRnKvycgpg+cnUYQeYHUkr+q233ALgQQLO39xZgnGB139MAHhZC7B85P/cQiUs/QEo5C8BZAOZpiT1Kb8WBpJYOVH2f0M8ElGuyhgYQL59pGHJGYvQgo2ETqqSUDQA4OMhYVgFKA6o7Tg9LzSzOxI/B/wFNGP3kCc3kNwAAAABJRU5ErkJggg=="><span class="logo-word"><span class="lw-a">Pass</span><span class="lw-b">book</span></span></h1>
       <button type="button" class="info-btn" id="info-btn" aria-label="About your passes" aria-expanded="false"><svg class="ico-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg><svg class="ico-x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <div id="info-pop" class="info-pop" hidden></div>
     </div>
@@ -250,52 +257,14 @@ button.file-btn { border: none; font: inherit; }
         <h3 class="info-sub info-sub-lg">Welcome to Passbook</h3>
         <p class="affil">This program is not affiliated with UC.</p>
       </div>
-      <div class="fine fine1">
-        <details class="info-more">
-          <summary class="info-sub">Introduction</summary>
-          <p>Your passes are saved privately on your device.</p>
-          <p>No one can see your information...</p>
-          <p>...or help you recover it if it's lost.</p>
-          <p><span class="caution">Caution!</span> You will lose your passes if you:</p>
-          <p><span class="star">⚑</span> Clear your browser history.</p>
-          <p><span class="star">⚑</span> Erase your website data.</p>
-          <p><span class="star">⚑</span> Switch to a new phone or browser.</p>
-        </details>
-      </div>
-      <div class="fine fine1">
-        <details class="info-more">
-          <summary class="info-sub">Managing Passes</summary>
-          <ol class="steps">
-            <li>Tap the QR code for full screen.</li>
-            <li>Scan at the gate.</li>
-            <li>After the gate scans it, tap <span class="btn-chip">Redeemed</span> to count the use.</li>
-          </ol>
-          <p class="star-note"><span class="star">⚑</span> The gate can't communicate with this program, so scans must be marked manually.</p>
-          <p>If you make a mistake,<br>tap <span class="undo-chip">UNDO</span> to restore the use.<br>Keep in mind: once the gate scans your pass,<br>the use is spent, even if you undo it here.</p>
-        </details>
-      </div>
-      <div class="fine fine1">
-        <details class="info-more">
-          <summary class="info-sub">Install to Home Screen</summary>
-          <p>Adds Passbook to your Home Screen, one tap away.</p>
-          <p>Install first, then add your passes.</p>
-        <p class="info-os os2">iPhone (Safari)</p>
-        <ol class="steps">
-          <li>At the bottom of the page, tap <svg class="share-ico" width="16" height="16" viewBox="0 0 24 24" aria-label="Share" role="img"><path d="M12 15V3M8 7l4-4 4 4M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>.</li>
-          <li>Scroll down and tap ADD TO HOME SCREEN.</li>
-          <li>Tap ADD.</li>
-        </ol>
-        <p class="info-os os2">Android (Chrome)</p>
-        <ol class="steps">
-          <li>At the top right, tap <svg class="share-ico" width="16" height="16" viewBox="0 0 24 24" aria-label="Menu" role="img"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>.</li>
-          <li>Tap ADD TO HOME SCREEN.</li>
-          <li>Tap ADD.</li>
-        </ol>
-        </details>
-      </div>
       <p class="msg" id="add-msg" role="status" aria-live="polite"></p>
       <input id="photo" class="visually-hidden" type="file" accept="image/*" capture="environment">
     </form>
+  </section>
+
+  <section class="stack acct" id="acct-sec" aria-label="Account" hidden>
+    <p class="acct-msg" id="acct-msg" role="status" aria-live="polite"></p>
+    <button type="button" class="acct-btn" id="acct-btn">Sign in to back up</button>
   </section>
 </div>
 
@@ -320,9 +289,10 @@ button.file-btn { border: none; font: inherit; }
       return Array.isArray(parsed) ? parsed : [];
     } catch (e) { return []; }
   }
-  function save() {
+  function saveLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(cards)); } catch (e) { /* storage blocked: page still works this visit */ }
   }
+  function save() { saveLocal(); schedulePush(); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   var cards = load();
@@ -334,6 +304,255 @@ button.file-btn { border: none; font: inherit; }
     if (text !== undefined) n.textContent = text;
     return n;
   }
+
+  // ---- Accounts and backup (Supabase). Passes still live on the phone; signing in adds a private online copy. ----
+  var SB_URL = "https://hvusugmhegjhbvxhlctq.supabase.co";
+  var SB_KEY = "sb_publishable_m4sGPl29Geo6H5YQSWeuEw_Gq0QMufc";
+  var SESS_KEY = "passbook.session.v1", SYNC_KEY = "passbook.sync.v1";
+  function readJSON(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var session = readJSON(SESS_KEY, null);
+  var syncState = readJSON(SYNC_KEY, null);
+  if (!syncState || typeof syncState !== "object") syncState = {};
+  if (!syncState.synced) syncState.synced = {};
+  if (!Array.isArray(syncState.del)) syncState.del = [];
+  var syncing = null, syncAgain = false, pushTimer = null, syncMode = "idle";
+  function sig(c) { return JSON.stringify([c.name, c.exp, c.code, c.left]); }
+
+  function setSession(j, email) {
+    session = {
+      access_token: j.access_token,
+      refresh_token: j.refresh_token,
+      expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)),
+      email: email || (j.user && j.user.email) || (session && session.email) || ""
+    };
+    writeJSON(SESS_KEY, session);
+  }
+  function signOutLocal() {
+    session = null;
+    try { localStorage.removeItem(SESS_KEY); } catch (e) {}
+    syncState = { synced: {}, del: [] };
+    writeJSON(SYNC_KEY, syncState);
+    syncMode = "idle";
+    renderAcct();
+  }
+  function authCall(path, body) {
+    return fetch(SB_URL + "/auth/v1/" + path, {
+      method: "POST",
+      headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch (e) {}
+        return { ok: r.ok, status: r.status, j: j };
+      });
+    });
+  }
+  function ensureToken() {
+    if (!session) return Promise.reject(new Error("signed out"));
+    if (session.expires_at * 1000 - Date.now() > 60000) return Promise.resolve(session.access_token);
+    return authCall("token?grant_type=refresh_token", { refresh_token: session.refresh_token }).then(function (x) {
+      if (!x.ok || !x.j.access_token) {
+        if (x.status === 400 || x.status === 401 || x.status === 403) signOutLocal();
+        throw new Error("refresh failed");
+      }
+      setSession(x.j, session.email);
+      return session.access_token;
+    });
+  }
+  function rest(method, path, body, extra) {
+    return ensureToken().then(function (tok) {
+      var h = { apikey: SB_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" };
+      if (extra) for (var k in extra) h[k] = extra[k];
+      return fetch(SB_URL + "/rest/v1/" + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined });
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error(t || String(r.status)); });
+      return r.status === 204 ? null : r.text().then(function (t) { return t ? JSON.parse(t) : null; });
+    });
+  }
+
+  function doSync() {
+    var have = {};
+    cards.forEach(function (c) { have[c.id] = 1; });
+    Object.keys(syncState.synced).forEach(function (id) {
+      if (!have[id]) {
+        if (syncState.del.indexOf(id) < 0) syncState.del.push(id);
+        delete syncState.synced[id];
+      }
+    });
+    return rest("GET", "passes?select=local_id,name,exp,code,uses_left").then(function (rows) {
+      rows = rows || [];
+      var byCode = {}, usedCodes = {};
+      rows.forEach(function (r) { byCode[r.code] = r; });
+      var upserts = [], dels = [], changed = false;
+      cards.forEach(function (c) {
+        var r = c.code ? byCode[c.code] : null;
+        if (r) {
+          usedCodes[c.code] = 1;
+          if (c.id !== r.local_id) { c.id = r.local_id; changed = true; }
+          var was = syncState.synced[c.id];
+          var rs = sig({ name: r.name, exp: r.exp, code: r.code, left: r.uses_left });
+          if (was === undefined) {
+            var m = Math.min(c.left, r.uses_left);
+            if (m !== c.left) { c.left = m; changed = true; }
+            if (sig(c) !== rs) upserts.push(c);
+          } else if (sig(c) !== was) {
+            upserts.push(c);
+          } else if (rs !== was) {
+            c.left = r.uses_left; c.exp = r.exp; c.name = r.name; changed = true;
+          }
+        } else {
+          upserts.push(c);
+        }
+      });
+      var keepIds = {};
+      cards.forEach(function (c) { keepIds[c.id] = 1; });
+      rows.forEach(function (r) {
+        if (usedCodes[r.code]) return;
+        if (syncState.del.indexOf(r.local_id) >= 0 && !keepIds[r.local_id]) { dels.push(r.local_id); return; }
+        cards.push({ id: r.local_id, name: r.name || CARD_NAME, exp: r.exp, code: r.code, left: r.uses_left, img: "", added: Date.now() });
+        changed = true;
+      });
+      var steps = Promise.resolve();
+      if (upserts.length) {
+        steps = steps.then(function () {
+          return rest("POST", "passes?on_conflict=user_id,local_id", upserts.map(function (c) {
+            return { local_id: c.id, name: c.name || CARD_NAME, exp: c.exp, code: c.code || "", uses_left: c.left };
+          }), { Prefer: "resolution=merge-duplicates,return=minimal" });
+        });
+      }
+      if (dels.length) {
+        steps = steps.then(function () { return rest("DELETE", "passes?local_id=in.(" + dels.join(",") + ")", null, { Prefer: "return=minimal" }); });
+      }
+      return steps.then(function () {
+        syncState.del = [];
+        cards.forEach(function (c) { syncState.synced[c.id] = sig(c); });
+        writeJSON(SYNC_KEY, syncState);
+        if (changed) { saveLocal(); render(); }
+      });
+    });
+  }
+  function syncNow() {
+    if (!ACCOUNTS_ON || !session) return Promise.resolve();
+    if (syncing) { syncAgain = true; return syncing; }
+    syncMode = "syncing";
+    renderAcct();
+    syncing = doSync().then(function () { syncMode = "ok"; }, function () { syncMode = session ? "offline" : "idle"; }).then(function () {
+      syncing = null;
+      renderAcct();
+      if (syncAgain) { syncAgain = false; return syncNow(); }
+    });
+    return syncing;
+  }
+  function schedulePush() {
+    if (!ACCOUNTS_ON || !session) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(syncNow, 500);
+  }
+
+  function renderAcct() {
+    var m = document.getElementById("acct-msg"), b = document.getElementById("acct-btn");
+    if (!m || !b) return;
+    if (session) {
+      var t = "Backed up to " + (session.email || "your account") + ".";
+      if (syncMode === "syncing") t = "Saving your passes...";
+      if (syncMode === "offline") t = "Offline. Your changes will back up when you are connected.";
+      m.textContent = t;
+      b.textContent = "Sign out";
+    } else {
+      m.textContent = "Your passes are saved on this phone only.";
+      b.textContent = "Sign in to back up";
+    }
+  }
+
+  function openAuth() {
+    var ov = el("div", "welcome-ov");
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    var outer = el("div", "welcome-card");
+    var body = el("div", "w-scroll");
+    outer.appendChild(body);
+    var btns = el("div", "w-btns");
+    outer.appendChild(btns);
+    ov.appendChild(outer);
+    function closeAuth() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    function addBtn(label, cls, fn) {
+      var b = el("button", cls || "", label);
+      b.type = "button";
+      b.addEventListener("click", fn);
+      btns.appendChild(b);
+      return b;
+    }
+    function stepEmail(note) {
+      body.textContent = ""; btns.textContent = "";
+      body.appendChild(el("h2", "", "Back up your passes"));
+      body.appendChild(el("p", "", "Enter your email. We will send you a code to type in. No password needed."));
+      var lab = el("label", "auth-lab", "Email");
+      lab.setAttribute("for", "auth-email");
+      var inp = el("input", "auth-in");
+      inp.id = "auth-email"; inp.type = "email"; inp.setAttribute("inputmode", "email");
+      inp.setAttribute("autocomplete", "email"); inp.setAttribute("autocapitalize", "none"); inp.setAttribute("autocorrect", "off");
+      body.appendChild(lab); body.appendChild(inp);
+      var err = el("p", "auth-err", note || ""); body.appendChild(err);
+      var send = addBtn("Send code", "file-btn", function () {
+        var email = inp.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter a full email address."; return; }
+        send.disabled = true; err.textContent = "Sending...";
+        authCall("otp", { email: email, create_user: true }).then(function (x) {
+          if (x.ok) { stepCode(email); return; }
+          send.disabled = false;
+          err.textContent = x.status === 429 ? "Too many tries. Wait a minute and try again." : "Couldn't send the code. Check the email address and try again.";
+        }, function () { send.disabled = false; err.textContent = "No connection. Try again when you are online."; });
+      });
+      addBtn("Cancel", "", closeAuth);
+      inp.focus();
+    }
+    function stepCode(email, note) {
+      body.textContent = ""; btns.textContent = "";
+      body.appendChild(el("h2", "", "Enter your code"));
+      body.appendChild(el("p", "", "We sent a code to " + email + ". It can take a minute. Check your spam folder too."));
+      var lab = el("label", "auth-lab", "Code");
+      lab.setAttribute("for", "auth-code");
+      var inp = el("input", "auth-in");
+      inp.id = "auth-code"; inp.type = "text"; inp.setAttribute("inputmode", "numeric");
+      inp.setAttribute("autocomplete", "one-time-code"); inp.maxLength = 10;
+      body.appendChild(lab); body.appendChild(inp);
+      var err = el("p", "auth-err", note || ""); body.appendChild(err);
+      var go = addBtn("Verify", "file-btn", function () {
+        var code = inp.value.replace(/\s+/g, "");
+        if (!code) { err.textContent = "Enter the code from the email."; return; }
+        go.disabled = true; err.textContent = "Checking...";
+        authCall("verify", { type: "email", email: email, token: code }).then(function (x) {
+          if (x.ok && x.j.access_token) {
+            setSession(x.j, email);
+            closeAuth();
+            renderAcct();
+            syncNow();
+            return;
+          }
+          go.disabled = false;
+          err.textContent = "That code didn't work. Check it, or send a new one.";
+        }, function () { go.disabled = false; err.textContent = "No connection. Try again when you are online."; });
+      });
+      addBtn("Send a new code", "", function () { stepEmail(); });
+      addBtn("Cancel", "", closeAuth);
+      inp.focus();
+    }
+    document.body.appendChild(ov);
+    stepEmail();
+  }
+  // Turn this on once email sign-in is fully set up in Supabase (templates and sender).
+  var ACCOUNTS_ON = false;
+  (function () {
+    var b = document.getElementById("acct-btn");
+    if (!b || !ACCOUNTS_ON) return;
+    document.getElementById("acct-sec").hidden = false;
+    b.addEventListener("click", function () { if (session) { signOutLocal(); } else { openAuth(); } });
+    renderAcct();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) syncNow(); });
+    syncNow();
+  })();
 
   var qrCache = {};
   function qrSrc(c) {
@@ -573,6 +792,24 @@ button.file-btn { border: none; font: inherit; }
     // The info box no longer opens by itself. People open it with the i button.
   })();
 
+  // Keep the page still when everything fits on screen (no rubber-band bounce).
+  (function () {
+    function scrollableUp(n) {
+      while (n && n !== document.body && n !== document.documentElement) {
+        if (n.nodeType === 1) {
+          var oy = getComputedStyle(n).overflowY;
+          if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1) return true;
+        }
+        n = n.parentNode;
+      }
+      return false;
+    }
+    document.addEventListener("touchmove", function (e) {
+      if (e.touches && e.touches.length > 1) return;
+      var fits = document.documentElement.scrollHeight <= window.innerHeight + 1;
+      if (fits && !scrollableUp(e.target)) e.preventDefault();
+    }, { passive: false });
+  })();
   var installEvt = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
@@ -651,7 +888,7 @@ button.file-btn { border: none; font: inherit; }
       var ICO_MORE = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       var ICO_PLUS = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
       var ICO_ADD = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><text x="17" y="22" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="14" font-weight="700" fill="currentColor">Add</text></svg>';
-      var ICO_PAGE = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="9" height="6" rx="1.5" fill="currentColor"/><circle cx="8" cy="4.6" r="1.8" fill="currentColor"/><circle cx="12.6" cy="8" r="1.6" fill="currentColor"/><path d="M3.5 15.5h17M3.5 20h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      var ICO_PAGE = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="pm-notch"><rect width="24" height="24" fill="#fff"/><circle cx="5.4" cy="6.75" r="1.45" fill="#000"/></mask></defs><g mask="url(#pm-notch)" fill="currentColor" opacity=".55"><rect x="3.5" y="2.5" width="8.5" height="8.5" rx="1.5"/><circle cx="12.7" cy="6.75" r="1.45"/></g><path d="M4.45 15.1h13.95M4.45 20.2h9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/></svg>';
       head("iPhone (Safari)");
       step(ICO_PAGE, "1. Tap the menu button, the puzzle piece above two lines, next to the web address.");
       step(ICO_SHARE, "2. Tap SHARE.");
@@ -662,8 +899,8 @@ button.file-btn { border: none; font: inherit; }
       step(ICO_DOTS, "1. Tap the menu button (three dots, top right).");
       step(ICO_PLUS, "2. Tap ADD TO HOME SCREEN or INSTALL APP.");
       step(ICO_ADD, "3. Tap ADD or INSTALL to confirm.");
-      para("Then open Passbook from your Home Screen and scan your passes there.");
-      para("Keep your paper cards. If the app is deleted, the passes saved in it can be lost.");
+      para("Open Passbook from your Home Screen and scan your passes there.");
+      para("[Keep your paper cards. If the app is deleted, the passes saved in it can be lost.]");
       if (navigator.share && !/Android/i.test(navigator.userAgent)) {
         btn("Open share menu", "file-btn", function () {
           navigator.share({ title: "Passbook", url: location.href.split("#")[0] }).catch(function () {});
