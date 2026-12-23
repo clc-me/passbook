@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" style="background:#000">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -55,7 +55,8 @@
   --warn: #c8102e;
   color-scheme: dark;
 }
-html { overscroll-behavior-y: none; background: #1c1c1e; font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+html { scrollbar-width: none; overscroll-behavior-y: none; background: var(--bg); font-size: 14px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0;
   background: var(--bg);
