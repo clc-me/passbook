@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Passbook</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -901,11 +901,6 @@ button.file-btn { border: none; font: inherit; }
       step(ICO_ADD, "3. Tap ADD or INSTALL to confirm.");
       para("Open Passbook from your Home Screen and scan your passes there.");
       para("[Keep your paper cards. If the app is deleted, the passes saved in it can be lost.]");
-      if (navigator.share && !/Android/i.test(navigator.userAgent)) {
-        btn("Open share menu", "file-btn", function () {
-          navigator.share({ title: "Passbook", url: location.href.split("#")[0] }).catch(function () {});
-        });
-      }
       window.__welcomeInstall = function () {
         if (!installEvt || card.querySelector(".w-install")) return;
         var ib = document.createElement("button");
