@@ -199,6 +199,9 @@ header.stack { margin-bottom: 6px; padding-top: 10px; }
 .welcome-card .w-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .acct { gap: 10px; margin-top: 6px; }
 .acct[hidden] { display: none !important; }
+.acct-btn.revealed { position: relative; overflow: hidden; text-transform: none; font: 700 1.1rem ui-monospace, Menlo, monospace; letter-spacing: .04em; }
+.countdown { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--accent); transform-origin: left; animation: countdown linear forwards; }
+@keyframes countdown { to { transform: scaleX(0); } }
 .restore-code { font: 700 1.25rem ui-monospace, Menlo, monospace; text-align: center; letter-spacing: .04em; -webkit-user-select: all; user-select: all; }
 .acct-msg { margin: 0; text-align: center; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 .acct-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-weight: 700; font-size: 0.95rem; text-transform: uppercase; cursor: pointer; }
@@ -358,6 +361,7 @@ button.file-btn { border: none; font: inherit; }
   function renderAcct() {
     var m = document.getElementById("acct-msg"), b = document.getElementById("acct-btn"), r = document.getElementById("restore-btn");
     if (!m || !b || !r) return;
+    if (revealTimer) return; // the code is on the button; leave it alone until it hides
     if (restoreCode) {
       m.textContent = backupState === "saving" ? "Saving your passes..." :
         backupState === "waiting" ? "Not backed up yet. It will try again when you are connected." : "Your passes are backed up.";
@@ -401,6 +405,31 @@ button.file-btn { border: none; font: inherit; }
     s.button("Done", "", s.close);
   }
 
+  // Later views stay small: the code takes the button's place, then hides itself.
+  var REVEAL_MS = 15000, revealTimer = null;
+  function hideCode() {
+    clearTimeout(revealTimer); revealTimer = null;
+    document.getElementById("acct-btn").classList.remove("revealed");
+    renderAcct();
+  }
+  function revealCode() {
+    var b = document.getElementById("acct-btn"), m = document.getElementById("acct-msg");
+    b.classList.add("revealed");
+    b.textContent = pretty(restoreCode);
+    var bar = el("span", "countdown");
+    bar.style.animationDuration = REVEAL_MS + "ms";
+    bar.setAttribute("aria-hidden", "true");
+    b.appendChild(bar);
+    m.textContent = "Tap the code to copy it.";
+    revealTimer = setTimeout(hideCode, REVEAL_MS);
+  }
+  function copyCode() {
+    var m = document.getElementById("acct-msg");
+    var fail = function () { m.textContent = "Couldn't copy. Write it down."; };
+    if (!navigator.clipboard) { fail(); return; }
+    navigator.clipboard.writeText(pretty(restoreCode)).then(function () { m.textContent = "Copied."; }, fail);
+  }
+
   function createCode() {
     var b = document.getElementById("acct-btn"), m = document.getElementById("acct-msg");
     var code = newCode();
@@ -436,6 +465,7 @@ button.file-btn { border: none; font: inherit; }
           cards.push({ id: r.id, name: r.name || CARD_NAME, exp: r.exp, code: r.code, left: r.left, img: "", added: r.added });
         });
         restoreCode = code; setItem(CODE_KEY, code);
+        if (revealTimer) hideCode();
         save(); render(); renderAcct(); s.close();
       }, function () { go.disabled = false; err.textContent = "No connection. Try again when you are online."; });
     });
@@ -446,7 +476,7 @@ button.file-btn { border: none; font: inherit; }
   (function () {
     var b = document.getElementById("acct-btn"), r = document.getElementById("restore-btn");
     if (!b || !r) return;
-    b.addEventListener("click", function () { if (restoreCode) { showCode(); } else { createCode(); } });
+    b.addEventListener("click", function () { if (!restoreCode) { createCode(); } else if (revealTimer) { copyCode(); } else { revealCode(); } });
     r.addEventListener("click", openRestore);
     renderAcct();
     function retry() { if (getItem(DIRTY_KEY)) pushNow(); }
