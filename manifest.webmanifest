@@ -1,6 +1,6 @@
 {
-  "name": "PassBook",
-  "short_name": "PassBook",
+  "name": "Passbook",
+  "short_name": "Passbook",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
