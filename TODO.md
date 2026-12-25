@@ -1,5 +1,4 @@
 # Passbook open items
 
-- [ ] Email sign-in (built, on hold)
-  - [ ] 1. Set up a custom email sender (on laptop)
-  - [ ] 2. Add the sign-in code to the Supabase email templates (on laptop)
+- [x] Backup with restore codes (email sign-in dropped)
+- [ ] Test on your phone: get a restore code, then restore it
