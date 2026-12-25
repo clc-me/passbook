@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Blocks every network connection, so contacts and messages cannot leave this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Contact Sorter</title>
+<style>
+:root { --bg:#fff; --surface:#fff; --fg:#000; --muted:#4a4a4a; --accent:#c8102e; --line:#d6d6d6; --soft:#f2f2f2; color-scheme:light; }
+@media (prefers-color-scheme:dark) { :root { --bg:#1c1c1e; --surface:#000; --fg:#fff; --muted:#b8b8b8; --accent:#ff5c72; --line:#48484a; --soft:#2c2c2e; color-scheme:dark; } }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:16px max(16px,env(safe-area-inset-right)) 110px max(16px,env(safe-area-inset-left)); }
+main { max-width:680px; margin:0 auto; display:grid; gap:16px; }
+main > * { min-width:0; }
+h1 { margin:0; font-size:1.7rem; color:var(--accent); }
+h2 { margin:0; font-size:1.1rem; }
+p { margin:0; }
+.muted { color:var(--muted); font-size:.9rem; }
+.panel, .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:10px; min-width:0; }
+button, select, input, .file { font:inherit; min-height:44px; padding:8px 14px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--fg); }
+button, .file { cursor:pointer; font-weight:600; }
+.file { display:block; text-align:center; background:#c8102e; border-color:#c8102e; color:#fff; padding-top:10px; }
+.file input { position:absolute; width:1px; height:1px; min-height:0; opacity:0; }
+.file:focus-within, :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+button[aria-pressed=true], .primary { background:#c8102e; border-color:#c8102e; color:#fff; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.row > .grow { flex:1; min-width:0; }
+.head { display:flex; gap:14px; align-items:center; }
+.photo { width:76px; height:76px; flex:none; border-radius:50%; object-fit:cover; background:var(--soft); display:grid; place-items:center; font-size:1.6rem; font-weight:700; color:var(--muted); }
+.name { font-size:1.15rem; font-weight:700; overflow-wrap:anywhere; }
+.badge { font-size:.8rem; padding:2px 9px; border-radius:99px; background:var(--soft); }
+.quote { border-left:3px solid var(--line); padding-left:10px; overflow-wrap:anywhere; font-size:.92rem; }
+.card.del { border-color:var(--accent); }
+.card.del .name { text-decoration:line-through; }
+ul, ol { margin:0; padding-left:20px; }
+summary { cursor:pointer; font-weight:600; min-height:32px; }
+details[open] { display:grid; gap:8px; }
+#bar { position:fixed; inset:auto 0 0; background:var(--surface); border-top:1px solid var(--line); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+#bar > div { max-width:680px; margin:auto; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Contact Sorter</h1>
+    <p class="muted">Everything happens on this device. Nothing is uploaded, and nothing is marked for deletion unless you mark it.</p>
+  </header>
+
+  <section class="panel">
+    <h2>1. Your contacts</h2>
+    <label class="file">Choose contacts file (.vcf)<input type="file" id="vcf" accept=".vcf,.vcard,text/vcard,text/x-vcard" multiple></label>
+    <p class="muted" id="vcfMsg" role="status">No contacts loaded yet.</p>
+    <h2>2. Your message history</h2>
+    <label class="file">Choose history (.xml or .csv)<input type="file" id="hist" accept=".xml,.csv,text/xml,text/csv" multiple></label>
+    <p class="muted" id="histMsg" role="status">Without this, I can't tell who you talk to, so nobody is ranked or called estranged.</p>
+    <label class="row"><span class="grow">Your country calling code</span><input id="cc" inputmode="numeric" value="1" size="4" aria-label="Your country calling code"></label>
+    <details>
+      <summary>How do I get these files?</summary>
+      <ul class="muted">
+        <li><b>iPhone contacts:</b> Contacts app, Lists, touch and hold All Contacts, Export. Or on iCloud.com: Contacts, select all, Export vCard.</li>
+        <li><b>Android / Google contacts:</b> contacts.google.com, Export, vCard. Google often leaves photos out, so the phone's own Contacts export is better.</li>
+        <li><b>iPhone messages:</b> need a Mac that syncs your Messages. Run <a href="export-mac-messages.sh" download>export-mac-messages.sh</a>. iPhones don't allow exporting messages directly.</li>
+        <li><b>Android messages and calls:</b> the "SMS Backup &amp; Restore" app makes .xml files. Load both the messages and the calls file.</li>
+        <li><b>Anything else:</b> a CSV with columns date, address, direction (sent or received), text.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="review" hidden style="display:grid;gap:16px">
+    <div class="panel">
+      <h2>3. Review your folders</h2>
+      <p class="muted" id="coverage"></p>
+      <select id="folder" aria-label="Folder"></select>
+      <p id="folderNote"></p>
+      <div class="row">
+        <input id="q" class="grow" type="search" placeholder="Search name or number" aria-label="Search name or number">
+        <select id="filter" class="grow" aria-label="Filter">
+          <option value="">Everyone</option>
+          <option value="ready">Good photo + confirmed number</option>
+          <option value="photo">Needs a headshot</option>
+          <option value="phone">Number not confirmed</option>
+          <option value="thread">Conversation to continue</option>
+          <option value="dup">Possible duplicates</option>
+          <option value="del">Marked for deletion</option>
+        </select>
+      </div>
+      <button id="bulk"></button>
+    </div>
+    <div id="cards" style="display:grid;gap:12px"></div>
+    <button id="more">Show more</button>
+    <details class="panel">
+      <summary>How do I actually delete them?</summary>
+      <p class="muted">A web page can't edit your address book, so the last step is yours. The download has a full backup and a "To delete" list.</p>
+      <ul class="muted">
+        <li><b>A handful:</b> delete them by hand from the list. On iPhone, drag down the contact list with two fingers to select several, then touch and hold the selection and delete.</li>
+        <li><b>A lot:</b> on iCloud.com or contacts.google.com, delete all contacts, then import "KEEP - import this.vcf". First check that the backup opens and has the number of contacts you expect. Lists, labels, favorites and linked cards may need setting up again.</li>
+      </ul>
+    </details>
+    <button id="forget">Erase my saved choices from this device</button>
+  </section>
+</main>
+<div id="bar" hidden><div class="row"><span class="grow" id="tally"></span><button class="primary" id="save">Download folders</button></div></div>
+
+<script>
+"use strict";
+const DAY = 864e5, $ = id => document.getElementById(id);
+
+/* ---- Tuning: change these to be stricter or looser ---- */
+const RULES = {
+  innerMonths: 6,      // messaged in at least this many of the last 12 months...
+  innerDays: 45,       // ...and within this many days = Inner circle
+  threadDays: 365,     // loose conversations older than this aren't suggested
+  inTouchDays: 180,
+  estrangedDays: 730,
+  minCoverageDays: 365 // history must span this long before silence means anything
+};
+const FOLDERS = {
+  inner:     ["1 Inner circle", "You talk consistently and recently, in both directions. Strongest first."],
+  thread:    ["2 Pick back up", "There's an unanswered question or an unfinished plan here."],
+  touch:     ["3 In touch", "Two-way conversation in the last six months."],
+  reconnect: ["4 Reconnect", "You used to talk, but it's been six months to two years."],
+  look:      ["5 Needs a look", "Not enough evidence to sort these. You decide."],
+  estranged: ["6 Estranged - review", "You used to talk, but not for over two years. Silence isn't always estrangement: old friends, family and people who have passed away can land here."],
+  irrelevant:["7 Irrelevant - review", "Empty cards, or no real conversation in the history you loaded. Doctors, landlords and people you only call or use other apps with can land here."],
+  spam:      ["8 Spam - review", "The name says spam, or the messages read like a scam and you never replied."]
+};
+const DELETABLE = ["estranged", "irrelevant", "spam"];
+
+const PROTECT = /\b(mom|mum|mommy|mama|mother|dad|daddy|papa|father|grandma|grandpa|nana|wife|husband|son|daughter|brother|sister|aunt|uncle|ice|emergency|doctor|dr|dentist|clinic|hospital|pharmacy|vet|lawyer|attorney|landlord|school|daycare|insurance|police|poison control|crisis|hotline)\b/i;
+const SPAM_NAME = /\b(spam|scam|scammer|telemarketer|robocall|junk|do ?n[o']?t answer|do not (answer|pick ?up))\b/i;
+const SPAM_TEXT = [
+  /\b(you('ve| have)? won|winner|prize|claim your|free gift|gift card)\b/i,
+  /\b(crypto|bitcoin|investment opportunity|guaranteed (income|returns)|work from home|earn \$)/i,
+  /\b(pre-?approved|loan offer|debt relief|lower your (rate|bill)|extended warranty)\b/i,
+  /\b(account (is |has been )?(suspended|locked|on hold)|final notice|act now|urgent action|unpaid toll|package (is )?(held|on hold)|delivery failed)\b/i,
+  /(bit\.ly|tinyurl|t\.co|\.top\/|\.xyz\b|\.icu\b)/i
+];
+const PLANS = /\b(let'?s|we should|catch up|hang ?out|get together|dinner|lunch|coffee|drinks|call me|call you|talk soon|see you|next (week|weekend|month)|when are you|are you free|miss you|remind me|get back to you)\b/i;
+
+let contacts = [], stats = new Map(), seen = new Set(), folder = "inner", shown = 40;
+let choices = {};
+try { choices = JSON.parse(localStorage.getItem("contact-sorter") || "{}") || {}; } catch { choices = {}; }
+
+/* ---- Phone numbers ---- */
+function normPhone(raw) {
+  const cc = ($("cc").value.replace(/\D/g, "") || "1");
+  const text = String(raw).replace(/^tel:/i, "").replace(/(;|,|x|ext).*$/i, "").trim();
+  let d = text.replace(/\D/g, "");
+  if (!d) return "";
+  if (text.startsWith("+")) return "+" + d;
+  if (d.length <= 6) return d; // short code
+  if (d.startsWith("00")) return "+" + d.slice(2);
+  if (cc === "1") {
+    if (d.startsWith("011")) return "+" + d.slice(3);
+    return d.length === 11 && d[0] === "1" ? "+" + d : "+1" + d;
+  }
+  if (d.startsWith("0")) return "+" + cc + d.slice(1);
+  return d.startsWith(cc) && d.length > 10 ? "+" + d : "+" + cc + d;
+}
+function validPhone(n) {
+  if (!n.startsWith("+")) return false;
+  if (n.startsWith("+1")) {
+    const m = n.match(/^\+1([2-9]\d\d)([2-9]\d\d)(\d{4})$/);
+    return !!m && !/^.11$/.test(m[1]) && !/^.11$/.test(m[2]) && !(m[2] === "555" && m[3].startsWith("01"));
+  }
+  return /^\+[2-9]\d{7,14}$/.test(n);
+}
+const normAddr = a => a.includes("@") ? a.trim().toLowerCase() : normPhone(a);
+
+/* ---- vCard reading. The original text of each card is kept, so exports lose nothing. ---- */
+function qp(s) {
+  const bytes = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "=" && /^[0-9a-f]{2}$/i.test(s.substr(i + 1, 2))) { bytes.push(parseInt(s.substr(i + 1, 2), 16)); i += 2; }
+    else bytes.push(...new TextEncoder().encode(s[i]));
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+const unesc = s => s.replace(/\\([nN,;:\\])/g, (_, c) => /n/i.test(c) ? " " : c).trim();
+function parseCards(text) {
+  const out = [];
+  for (const [raw] of text.matchAll(/^BEGIN:VCARD[\s\S]*?^END:VCARD[ \t]*\r?$/gim)) {
+    const lines = raw.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+    const c = { raw: raw.trim(), name: "", org: "", tels: [], emails: [], extra: false, note: "", photo: null, linkedPhoto: false, photoState: "none" };
+    let n = "";
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      const isQP = /^[^:]*QUOTED-PRINTABLE[^:]*:/i.test(line);
+      if (isQP) while (line.endsWith("=") && i + 1 < lines.length) line = line.slice(0, -1) + lines[++i];
+      const m = line.match(/^(?:[\w-]+\.)?([\w-]+)((?:;(?:"[^"]*"|[^":])*)?):([\s\S]*)$/);
+      if (!m) continue;
+      const key = m[1].toUpperCase(), params = m[2].toUpperCase();
+      const val = isQP ? qp(m[3]) : m[3];
+      if (!val.trim()) continue;
+      if (key === "FN") c.name = unesc(val);
+      else if (key === "N") { const p = val.split(/(?<!\\);/).map(unesc); n = [p[3], p[1], p[2], p[0], p[4]].filter(Boolean).join(" "); }
+      else if (key === "ORG") c.org = val.split(/(?<!\\);/).map(unesc).filter(Boolean).join(", ");
+      else if (key === "TEL") c.tels.push(unesc(val).replace(/^tel:/i, ""));
+      else if (key === "EMAIL") c.emails.push(unesc(val).toLowerCase());
+      else if (key === "NOTE") { c.note = unesc(val); c.extra = true; }
+      else if (key === "BDAY" || key === "ADR") c.extra = c.extra || /[^;\s]/.test(val);
+      else if (key === "PHOTO") {
+        const uri = val.match(/^data:([^;,]*)[^,]*;base64,([\s\S]*)$/i);
+        if (uri || /ENCODING=(B|BASE64)\b|;BASE64/.test(params)) {
+          try {
+            const bin = atob((uri ? uri[2] : val).replace(/\s/g, ""));
+            c.photo = new Blob([Uint8Array.from(bin, x => x.charCodeAt(0))], { type: uri ? uri[1] : "image/jpeg" });
+          } catch { c.photoState = "bad"; }
+        } else if (/^https?:/i.test(val)) c.linkedPhoto = true;
+      }
+    }
+    c.name = c.name || n || c.org;
+    out.push(c);
+  }
+  return out;
+}
+
+/* Judges sharpness and shape only. Whether it's really their face is a human call. */
+async function checkPhoto(c) {
+  if (!c.photo) { if (c.linkedPhoto) c.photoState = "linked"; return; }
+  c.url = URL.createObjectURL(c.photo);
+  const img = new Image();
+  img.src = c.url;
+  try { await img.decode(); } catch { c.photoState = "bad"; URL.revokeObjectURL(c.url); c.url = null; return; }
+  const w = img.naturalWidth, h = img.naturalHeight;
+  if (Math.min(w, h) < 160) { c.photoState = "small"; return; }
+  if (w / h > 1.8 || h / w > 1.8) { c.photoState = "shape"; return; }
+  const cv = document.createElement("canvas"); cv.width = cv.height = 24;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, 0, 0, 24, 24);
+  const px = g.getImageData(0, 0, 24, 24).data, lum = [];
+  for (let i = 0; i < px.length; i += 4) lum.push(.3 * px[i] + .59 * px[i + 1] + .11 * px[i + 2]);
+  const avg = lum.reduce((a, b) => a + b) / lum.length;
+  c.photoState = Math.sqrt(lum.reduce((a, b) => a + (b - avg) ** 2, 0) / lum.length) < 8 ? "blank" : "ok";
+}
+const PHOTO_TEXT = { none: "No photo", bad: "Photo unreadable", linked: "Photo not in file", small: "Photo too small", shape: "Photo badly cropped", blank: "Photo is blank", ok: "Photo looks usable", rejected: "Not a proper headshot" };
+const photoOf = c => choice(c).badPhoto ? "rejected" : c.photoState;
+
+/* ---- Message history ---- */
+function addEvent(addr, ts, dir, text, id) { // dir: sent, received, or both (an answered call)
+  const a = normAddr(addr || "");
+  if (!a || !Number.isFinite(ts) || ts <= 0 || ts > Date.now() + DAY) return false;
+  const key = [a, ts, dir, id || text].join("|");
+  if (seen.has(key)) return false;
+  seen.add(key);
+  let s = stats.get(a);
+  if (!s) stats.set(a, s = { sent: 0, recv: 0, months: new Set(), first: ts, last: ts, lastIn: 0, recent: [], spam: new Set() });
+  // Texting STOP to a spammer isn't a conversation.
+  const optOut = dir === "sent" && /^\s*(stop|unsubscribe|end|quit)\W*$/i.test(text);
+  if (dir !== "received" && !optOut) s.sent++;
+  if (dir !== "sent") { s.recv++; if (dir === "received") s.lastIn = Math.max(s.lastIn, ts); }
+  if (dir === "received") SPAM_TEXT.forEach((r, i) => { if (r.test(text)) s.spam.add(i); });
+  const d = new Date(ts);
+  s.months.add(d.getFullYear() * 12 + d.getMonth());
+  s.first = Math.min(s.first, ts); s.last = Math.max(s.last, ts);
+  if (!optOut) {
+    s.recent.push({ ts, dir, text: text.slice(0, 400) });
+    if (s.recent.length > 6) { s.recent.sort((x, y) => x.ts - y.ts); s.recent.shift(); }
+  }
+  return true;
+}
+const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const unxml = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => {
+  if (e[0] !== "#") return entities[e] ?? m;
+  const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
+  return n > 0xffff ? (n <= 0x10ffff ? String.fromCodePoint(n) : "") : String.fromCharCode(n); // emoji arrive as two halves
+});
+function attrs(tag) {
+  const o = {};
+  for (const m of tag.matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) if (m[1] !== "data") o[m[1]] = unxml(m[2] ?? m[3]);
+  return o;
+}
+// Android backups can be gigabytes because of pictures, so read them in slices.
+async function readXml(file, step = 8 << 20) {
+  let buf = "", count = 0, mms = null;
+  const dec = new TextDecoder();
+  const flush = () => { if (mms && !mms.address.includes("~")) count += addEvent(mms.address, mms.ts, mms.dir, mms.text.trim(), ""); mms = null; };
+  const onTag = tag => {
+    const name = (tag.match(/^<\/?([\w-]+)/) || [])[1];
+    if (tag[1] === "/") { if (name === "mms") flush(); return; }
+    if (!/^(sms|mms|part|call)$/.test(name)) return;
+    const a = attrs(tag);
+    if (name === "sms" && (a.type === "1" || a.type === "2")) count += addEvent(a.address, +a.date, a.type === "2" ? "sent" : "received", a.body || "", "");
+    else if (name === "mms") { mms = a.msg_box === "1" || a.msg_box === "2" ? { address: a.address || "", ts: +a.date, dir: a.msg_box === "2" ? "sent" : "received", text: "" } : null; if (tag.endsWith("/>")) flush(); }
+    else if (name === "part" && mms && a.ct === "text/plain" && a.text !== "null") mms.text += " " + (a.text || "");
+    else if (name === "call") {
+      const secs = +a.duration || 0;
+      const dir = a.type === "2" ? (secs >= 60 ? "both" : "sent") : "received"; // short outgoing calls may be voicemail
+      count += addEvent(a.number, +a.date, dir, "", "call");
+      if (a.type === "1" && secs > 0) addEvent(a.number, +a.date, "sent", "", "call"); // you picked up
+    }
+  };
+  for (let at = 0; at < file.size; at += step) {
+    buf += dec.decode(await file.slice(at, at + step).arrayBuffer(), { stream: at + step < file.size });
+    let pos = 0;
+    for (;;) {
+      const start = buf.indexOf("<", pos);
+      if (start < 0) { pos = buf.length; break; }
+      let i = start + 1, end = -1;
+      if (buf.startsWith("<!--", start)) { const e = buf.indexOf("-->", start); if (e < 0) { pos = start; break; } pos = e + 3; continue; }
+      const scan = /["'>]/g;
+      for (;;) { // a > inside quotes doesn't end the tag
+        scan.lastIndex = i;
+        const m = scan.exec(buf);
+        if (!m) break;
+        if (m[0] === ">") { end = m.index; break; }
+        const close = buf.indexOf(m[0], m.index + 1);
+        if (close < 0) break;
+        i = close + 1;
+      }
+      if (end < 0) { pos = start; break; }
+      onTag(buf.slice(start, end + 1));
+      pos = end + 1;
+    }
+    buf = buf.slice(pos);
+  }
+  return count;
+}
+function parseCsv(t) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch !== '"') cell += ch; else if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (ch !== "\r") cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+// Pulls the plain text out of Apple's attributedBody format.
+function appleBody(hex) {
+  const b = Uint8Array.from(hex.match(/../g) || [], x => parseInt(x, 16));
+  const bin = Array.from(b, x => String.fromCharCode(x)).join(""), at = bin.indexOf("NSString");
+  if (at < 0) return "";
+  let p = at + 13, len = b[p++];
+  if (len === 0x81) { len = b[p] | b[p + 1] << 8; p += 2; }
+  else if (len === 0x82) { len = b[p] | b[p + 1] << 8 | b[p + 2] << 16 | b[p + 3] << 24; p += 4; }
+  return new TextDecoder().decode(b.slice(p, p + len)).replace(/\uFFFC/g, "").trim();
+}
+async function readCsv(file) {
+  const rows = parseCsv((await file.text()).replace(/^\uFEFF/, ""));
+  const h = (rows.shift() || []).map(x => x.trim().toLowerCase()), col = n => h.indexOf(n);
+  const [d, a, r, t, x, id] = ["date", "address", "direction", "text", "body_hex", "id"].map(col);
+  if (d < 0 || a < 0 || r < 0) throw new Error("the CSV needs columns named date, address and direction");
+  let count = 0;
+  for (const row of rows) {
+    const dir = (row[r] || "").trim().toLowerCase();
+    if (dir !== "sent" && dir !== "received") continue;
+    const v = (row[d] || "").trim(), ts = /^\d+(\.\d+)?$/.test(v) ? (+v > 1e11 ? +v : +v * 1000) : Date.parse(v);
+    count += addEvent(row[a], ts, dir, (row[t] || "") || (row[x] ? appleBody(row[x]) : ""), row[id] || "");
+  }
+  return count;
+}
+
+/* ---- Sorting ---- */
+function coverage() {
+  let first = Infinity, last = 0;
+  for (const s of stats.values()) { first = Math.min(first, s.first); last = Math.max(last, s.last); }
+  return last ? { first, last, days: (last - first) / DAY } : null;
+}
+function assess(c, cov) {
+  const phones = c.tels.map(raw => { const n = normPhone(raw), s = stats.get(n); return { raw, n, valid: validPhone(n), lastIn: s ? s.lastIn : 0 }; });
+  const parts = [...new Set([...phones.map(p => p.n), ...c.emails])].map(k => stats.get(k)).filter(Boolean);
+  const s = { sent: 0, recv: 0, last: 0, months: new Set(), recent: [], spam: new Set() };
+  for (const p of parts) {
+    s.sent += p.sent; s.recv += p.recv; s.last = Math.max(s.last, p.last);
+    p.months.forEach(m => s.months.add(m)); p.spam.forEach(m => s.spam.add(m)); s.recent.push(...p.recent);
+  }
+  s.recent.sort((x, y) => x.ts - y.ts);
+  // Measured from the newest message in the file, so an old export isn't mistaken for silence.
+  const now = cov ? cov.last : Date.now(), nd = new Date(now), nowM = nd.getFullYear() * 12 + nd.getMonth();
+  const days = s.last ? (now - s.last) / DAY : Infinity;
+  const active = [...s.months].filter(m => m > nowM - 12).length;
+  const twoWay = s.sent > 0 && s.recv > 0;
+  const score = twoWay ? Math.round(45 * active / 12 + 35 * Math.exp(-days / 60) + 20 * Math.min(s.sent, s.recv) / Math.max(s.sent, s.recv)) : 0;
+
+  let thread = "";
+  const texts = s.recent.filter(m => m.text), end = s.recent[s.recent.length - 1];
+  if (twoWay && days <= RULES.threadDays && end) {
+    if (end.text.includes("?")) thread = end.dir === "received" ? "They asked you something and you haven't replied" : "You asked something and they haven't replied";
+    else if (texts.slice(-3).some(m => PLANS.test(m.text))) thread = "You were talking about making plans";
+  }
+
+  const label = [c.name, c.org, c.note].join(" ");
+  const reach = phones.some(p => p.n) || c.emails.length > 0;
+  const guarded = PROTECT.test(label);
+  let f, why;
+  if (SPAM_NAME.test(c.name)) [f, why] = ["spam", "You named this contact as spam"];
+  else if (!s.sent && s.spam.size >= 2) [f, why] = ["spam", "Messages read like a scam and you never replied"];
+  else if (!reach) [f, why] = c.extra || c.photo ? ["look", "No phone or email, but has other details"] : ["irrelevant", "No phone number or email"];
+  else if (!cov) [f, why] = ["look", "No message history loaded"];
+  else if (twoWay) {
+    if (active >= RULES.innerMonths && days <= RULES.innerDays) [f, why] = ["inner", "Consistent and recent"];
+    else if (thread) [f, why] = ["thread", thread];
+    else if (days <= RULES.inTouchDays) [f, why] = ["touch", "Talked in the last six months"];
+    else if (days <= RULES.estrangedDays) [f, why] = ["reconnect", "Gone quiet"];
+    else [f, why] = ["estranged", "No contact in over two years"];
+  }
+  else if (cov.days < RULES.minCoverageDays) [f, why] = ["look", "History is too short to judge"];
+  else if (s.last) [f, why] = days > 365 ? ["irrelevant", "Only ever one-way, over a year ago"] : ["look", "Only one-way messages so far"];
+  else [f, why] = c.extra || c.photo || c.linkedPhoto ? ["look", "No messages, but you saved details about them"] : ["irrelevant", "No messages in your history"];
+  if (guarded && DELETABLE.includes(f)) [f, why] = ["look", "Looks like family, care or an important service, so not suggested for deletion"];
+  Object.assign(c, { phones, s, days, active, score, thread, auto: f, why });
+}
+const choice = c => choices[c.key] || {};
+const folderOf = c => FOLDERS[choice(c).folder] ? choice(c).folder : c.auto;
+const confirmed = c => c.phones.some(p => p.valid && p.lastIn);
+function setChoice(c, patch) {
+  choices[c.key] = { ...choice(c), ...patch };
+  try { localStorage.setItem("contact-sorter", JSON.stringify(choices)); } catch { /* private browsing: choices last until the tab closes */ }
+}
+function resort() {
+  const cov = coverage(), owners = new Map();
+  contacts.forEach(c => assess(c, cov));
+  contacts.forEach(c => { for (const k of new Set([...c.phones.map(p => p.n), ...c.emails])) if (k) owners.set(k, (owners.get(k) || 0) + 1); });
+  contacts.forEach(c => c.dup = [...c.phones.map(p => p.n), ...c.emails].some(k => owners.get(k) > 1));
+  contacts.sort((a, b) => b.score - a.score || b.s.last - a.s.last || a.name.localeCompare(b.name));
+  $("coverage").textContent = cov ? `History runs from ${date(cov.first)} to ${date(cov.last)}. "Recent" is counted back from that last date.` : "No message history loaded, so almost everyone is under Needs a look.";
+  if (!contacts.some(c => folderOf(c) === folder)) folder = Object.keys(FOLDERS).find(f => contacts.some(c => folderOf(c) === f)) || "look";
+  render();
+}
+
+/* ---- Screen ---- */
+const date = t => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; }
+function visible() {
+  const q = $("q").value.trim().toLowerCase(), digits = q.replace(/\D/g, ""), f = $("filter").value;
+  return contacts.filter(c => (folder === "all" || folderOf(c) === folder)
+    && (!q || (c.name + " " + c.org).toLowerCase().includes(q) || (digits.length > 2 && c.phones.some(p => p.n.includes(digits))))
+    && (!f || { ready: photoOf(c) === "ok" && confirmed(c), photo: photoOf(c) !== "ok", phone: !confirmed(c), thread: !!c.thread, dup: c.dup, del: !!choice(c).del }[f]));
+}
+function card(c) {
+  const del = !!choice(c).del, last = c.s.recent.filter(m => m.text).pop();
+  const box = el("article", { className: "card" + (del ? " del" : "") });
+  const pic = c.url ? el("img", { className: "photo", src: c.url, alt: "Photo of " + c.name }) : el("div", { className: "photo", textContent: (c.name.trim()[0] || "?").toUpperCase() });
+  const numbers = c.phones.map(p => el("div", { className: "muted", textContent: `${p.raw} - ${!p.valid ? "not a valid full number" : p.lastIn ? "confirmed, they contacted you from it " + date(p.lastIn) : "valid format, not confirmed"}` }));
+  const badges = el("div", { className: "row" }, ...[c.why, PHOTO_TEXT[photoOf(c)], c.thread && c.thread !== c.why ? c.thread : "", c.dup ? "Possible duplicate" : "", c.score ? `Score ${c.score}` : ""].filter(Boolean).map(t => el("span", { className: "badge", textContent: t })));
+  const mark = v => { setChoice(c, { del: v }); render(); };
+  const keepB = el("button", { textContent: "Keep", className: "grow", onclick: () => mark(false) });
+  const delB = el("button", { textContent: "Delete", className: "grow", onclick: () => mark(true) });
+  keepB.setAttribute("aria-pressed", choice(c).del === false); delB.setAttribute("aria-pressed", del);
+  const move = el("select", { className: "grow", onchange: e => { setChoice(c, { folder: e.target.value }); render(); } },
+    ...Object.entries(FOLDERS).map(([k, v]) => el("option", { value: k, textContent: v[0], selected: folderOf(c) === k })));
+  move.setAttribute("aria-label", "Folder for " + c.name);
+  const reject = c.url ? el("button", { textContent: choice(c).badPhoto ? "Photo is fine" : "Bad photo", onclick: () => { setChoice(c, { badPhoto: !choice(c).badPhoto }); render(); } }) : null;
+  box.append(
+    el("div", { className: "head" }, pic, el("div", { style: "min-width:0" }, el("div", { className: "name", textContent: c.name || "(no name)" }), c.org && c.org !== c.name ? el("div", { className: "muted", textContent: c.org }) : null, ...numbers)),
+    badges);
+  if (c.s.last) box.append(el("p", { className: "muted", textContent: `Last contact ${date(c.s.last)}. Active in ${c.active} of the last 12 months. ${c.s.sent} from you, ${c.s.recv} from them.` }));
+  if (last) box.append(el("div", { className: "quote", textContent: `${last.dir === "sent" ? "You" : "Them"}: ${last.text}` }));
+  box.append(el("div", { className: "row" }, move, reject), el("div", { className: "row" }, keepB, delB));
+  return box;
+}
+let armed = 0;
+function render() {
+  $("review").hidden = $("bar").hidden = !contacts.length;
+  if (!contacts.length) return;
+  const count = {};
+  contacts.forEach(c => count[folderOf(c)] = (count[folderOf(c)] || 0) + 1);
+  $("folder").replaceChildren(...Object.entries({ all: ["All contacts"], ...FOLDERS }).map(([k, v]) => el("option", { value: k, textContent: `${v[0]} (${k === "all" ? contacts.length : count[k] || 0})`, selected: k === folder })));
+  $("folderNote").textContent = folder === "all" ? "Everyone, strongest connection first." : FOLDERS[folder][1];
+  const list = visible(), open = list.filter(c => choice(c).del === undefined);
+  $("cards").replaceChildren(...(list.length ? list.slice(0, shown).map(card) : [el("p", { className: "muted", textContent: "Nobody matches here." })]));
+  $("more").hidden = list.length <= shown;
+  armed = 0;
+  $("bulk").hidden = !DELETABLE.includes(folder) || !open.length;
+  $("bulk").textContent = `Mark ${open.length} undecided for deletion`;
+  const d = contacts.filter(c => choice(c).del).length;
+  $("tally").textContent = `Keeping ${contacts.length - d}, deleting ${d}`;
+}
+
+/* ---- Download: a plain zip, written by hand so no library is needed ---- */
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n; });
+function zip(files) {
+  const enc = new TextEncoder(), body = [], dir = []; let at = 0, dirSize = 0;
+  for (const [name, text] of files) {
+    const n = enc.encode(name), data = enc.encode(text);
+    let crc = ~0; for (const b of data) crc = CRC[(crc ^ b) & 255] ^ crc >>> 8; crc = ~crc >>> 0;
+    const common = v => { v.setUint16(0, 20, true); v.setUint16(2, 0x800, true); v.setUint16(8, 0x21, true); v.setUint32(10, crc, true); v.setUint32(14, data.length, true); v.setUint32(18, data.length, true); v.setUint16(22, n.length, true); };
+    const L = new Uint8Array(30), C = new Uint8Array(46), lv = new DataView(L.buffer), cv = new DataView(C.buffer);
+    lv.setUint32(0, 0x04034b50, true); common(new DataView(L.buffer, 4));
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); common(new DataView(C.buffer, 6)); cv.setUint32(42, at, true);
+    body.push(L, n, data); dir.push(C, n);
+    at += 30 + n.length + data.length; dirSize += 46 + n.length;
+  }
+  const E = new Uint8Array(22), ev = new DataView(E.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, dirSize, true); ev.setUint32(16, at, true);
+  return new Blob([...body, ...dir, E], { type: "application/zip" });
+}
+const vcf = list => list.map(c => c.raw.replace(/\r?\n/g, "\r\n") + "\r\n").join("");
+const csvCell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+function buildFiles() {
+  const keep = contacts.filter(c => !choice(c).del), del = contacts.filter(c => choice(c).del);
+  const files = [["BACKUP - all original contacts.vcf", vcf(contacts)], ["KEEP - import this.vcf", vcf(keep)]];
+  const add = (name, list) => {
+    if (!list.length) return;
+    files.push([`${name}/_whole folder.vcf`, vcf(list)]);
+    const used = new Set();
+    for (const c of list) {
+      const base = (c.name || "No name").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").replace(/^[._]+/, "").slice(0, 60).trim().replace(/\.+$/, "") || "Contact";
+      let n = base, i = 2; while (used.has(n.toLowerCase())) n = `${base} (${i++})`;
+      used.add(n.toLowerCase()); files.push([`${name}/${n}.vcf`, vcf([c])]);
+    }
+  };
+  for (const k in FOLDERS) add(FOLDERS[k][0], keep.filter(c => folderOf(c) === k));
+  add("9 To delete", del);
+  const rows = [["Decision", "Folder", "Name", "Phones", "Phone confirmed", "Photo", "Last contact", "Active months of 12", "Score", "Why", "Conversation to continue"],
+    ...[...del, ...keep].map(c => [choice(c).del ? "DELETE" : "keep", FOLDERS[folderOf(c)][0], c.name, c.tels.join("; "), confirmed(c) ? "yes" : "no", PHOTO_TEXT[photoOf(c)], c.s.last ? new Date(c.s.last).toISOString().slice(0, 10) : "", c.active, c.score, c.why, c.thread])];
+  files.push(["summary.csv", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")]);
+  return files;
+}
+
+/* ---- Buttons ---- */
+async function loadContacts(files) {
+  $("vcfMsg").textContent = "Reading contacts...";
+  try {
+    const next = [], used = {};
+    for (const f of files) next.push(...parseCards(await f.text()));
+    if (!next.length) throw new Error("no contacts found in that file");
+    for (const c of next) { const k = [c.name, ...c.tels, ...c.emails].join("|"); used[k] = (used[k] || 0) + 1; c.key = k + "#" + used[k]; }
+    for (const c of next) await checkPhoto(c);
+    contacts.forEach(c => c.url && URL.revokeObjectURL(c.url));
+    contacts = next; shown = 40;
+    $("vcfMsg").textContent = `${contacts.length} contacts loaded.`;
+    resort();
+  } catch (e) { $("vcfMsg").textContent = `Couldn't load contacts: ${e.message}.`; }
+}
+let historyFiles = [];
+async function loadHistory(files) {
+  $("histMsg").textContent = "Reading history. Big files can take a minute...";
+  let n = 0; const bad = [];
+  for (const f of files) {
+    try { const got = await (/\.xml$/i.test(f.name) ? readXml(f) : readCsv(f)); if (!got) throw new Error("no new messages found"); n += got; if (!historyFiles.includes(f)) historyFiles.push(f); }
+    catch (e) { bad.push(`${f.name}: ${e.message}`); }
+  }
+  $("histMsg").textContent = `${n} messages and calls loaded.` + (bad.length ? ` Problem with ${bad.join("; ")}.` : "");
+  if (contacts.length) { folder = "inner"; resort(); }
+}
+$("vcf").onchange = async e => { const f = [...e.target.files]; if (f.length) await loadContacts(f); e.target.value = ""; };
+$("hist").onchange = async e => { const f = [...e.target.files]; if (f.length) await loadHistory(f); e.target.value = ""; };
+$("cc").onchange = async () => { // numbers are matched by country code, so re-read the history
+  stats.clear(); seen.clear();
+  if (historyFiles.length) await loadHistory([...historyFiles]); else if (contacts.length) resort();
+};
+$("folder").onchange = e => { folder = e.target.value; shown = 40; render(); };
+$("q").oninput = $("filter").onchange = () => { shown = 40; render(); };
+$("more").onclick = () => { shown += 40; render(); };
+$("bulk").onclick = () => {
+  const open = visible().filter(c => choice(c).del === undefined);
+  if (!armed) { armed = 1; $("bulk").textContent = `Tap again to mark all ${open.length} for deletion`; return; }
+  open.forEach(c => setChoice(c, { del: true })); render();
+};
+$("save").onclick = () => {
+  const a = el("a", { href: URL.createObjectURL(zip(buildFiles())), download: "sorted-contacts.zip" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+};
+$("forget").onclick = () => {
+  if (!confirm("Erase every keep, delete and folder choice you've made?")) return;
+  choices = {}; try { localStorage.removeItem("contact-sorter"); } catch { /* nothing stored */ } render();
+};
+</script>
+</body>
+</html>
