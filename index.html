@@ -392,7 +392,7 @@ button.file-btn { border: none; font: inherit; }
   function showCode() {
     var s = sheet("Your restore code");
     s.body.appendChild(el("p", "restore-code", pretty(restoreCode)));
-    s.body.appendChild(el("p", "", "Save this somewhere safe, like your notes app. It brings your passes back on a new or cleared phone. Anyone who has it can see your passes, and it can't be recovered if you lose it."));
+    s.body.appendChild(el("p", "", "Save this in your password app, or write it down and keep it in your wallet. It brings your passes back on a new or cleared phone. Anyone who has it can see your passes, and it can't be recovered if you lose it."));
     var copy = s.button("Copy code", "file-btn", function () {
       var fail = function () { copy.textContent = "Couldn't copy. Write it down."; };
       if (!navigator.clipboard) { fail(); return; }
