@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Passbook">
 <meta name="theme-color" content="#1c1c1e">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR pass by taking a photo of it, set the expiration date, then tap Redeem each time you use it. Data is saved on this device only.">
+<meta name="description" content="A phone-friendly parking pass tracker. Add each parking QR pass by taking a photo of it, set the expiration date, then tap Redeem each time you use it. Data is saved on this device, with an optional online backup opened by a personal restore code.">
 <style>
 :root {
   --bg: #ffffff;
@@ -199,6 +199,7 @@ header.stack { margin-bottom: 6px; padding-top: 10px; }
 .welcome-card .w-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .acct { gap: 10px; margin-top: 6px; }
 .acct[hidden] { display: none !important; }
+.restore-code { font: 700 1.25rem ui-monospace, Menlo, monospace; text-align: center; letter-spacing: .04em; -webkit-user-select: all; user-select: all; }
 .acct-msg { margin: 0; text-align: center; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 .acct-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-weight: 700; font-size: 0.95rem; text-transform: uppercase; cursor: pointer; }
 .auth-lab { font-weight: 700; font-size: 0.95rem; }
@@ -263,9 +264,10 @@ button.file-btn { border: none; font: inherit; }
     </form>
   </section>
 
-  <section class="stack acct" id="acct-sec" aria-label="Account" hidden>
+  <section class="stack acct" id="acct-sec" aria-label="Backup">
     <p class="acct-msg" id="acct-msg" role="status" aria-live="polite"></p>
-    <button type="button" class="acct-btn" id="acct-btn">Sign in to back up</button>
+    <button type="button" class="acct-btn" id="acct-btn">Get a restore code</button>
+    <button type="button" class="acct-btn" id="restore-btn">I have a restore code</button>
   </section>
 </div>
 
@@ -306,253 +308,151 @@ button.file-btn { border: none; font: inherit; }
     return n;
   }
 
-  // ---- Accounts and backup (Supabase). Passes still live on the phone; signing in adds a private online copy. ----
+  // ---- Backup with a personal restore code. Passes live on the phone; the code unlocks an online copy. ----
   var SB_URL = "https://hvusugmhegjhbvxhlctq.supabase.co";
   var SB_KEY = "sb_publishable_m4sGPl29Geo6H5YQSWeuEw_Gq0QMufc";
-  var SESS_KEY = "passbook.session.v1", SYNC_KEY = "passbook.sync.v1";
-  function readJSON(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
-  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var session = readJSON(SESS_KEY, null);
-  var syncState = readJSON(SYNC_KEY, null);
-  if (!syncState || typeof syncState !== "object") syncState = {};
-  if (!syncState.synced) syncState.synced = {};
-  if (!Array.isArray(syncState.del)) syncState.del = [];
-  var syncing = null, syncAgain = false, pushTimer = null, syncMode = "idle";
-  function sig(c) { return JSON.stringify([c.name, c.exp, c.code, c.left]); }
+  var CODE_KEY = "passbook.restoreCode.v1", DIRTY_KEY = "passbook.unsaved.v1";
+  var ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function getItem(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var restoreCode = getItem(CODE_KEY);
+  var backupState = "ok", pushTimer = null, pushing = Promise.resolve();
 
-  function setSession(j, email) {
-    session = {
-      access_token: j.access_token,
-      refresh_token: j.refresh_token,
-      expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)),
-      email: email || (j.user && j.user.email) || (session && session.email) || ""
-    };
-    writeJSON(SESS_KEY, session);
+  function newCode() {
+    var bytes = new Uint8Array(16), out = "";
+    window.crypto.getRandomValues(bytes);
+    for (var i = 0; i < 16; i++) out += ALPHABET.charAt(bytes[i] % 32);
+    return out;
   }
-  function signOutLocal() {
-    session = null;
-    try { localStorage.removeItem(SESS_KEY); } catch (e) {}
-    syncState = { synced: {}, del: [] };
-    writeJSON(SYNC_KEY, syncState);
-    syncMode = "idle";
-    renderAcct();
-  }
-  function authCall(path, body) {
-    return fetch(SB_URL + "/auth/v1/" + path, {
+  function pretty(c) { return c.replace(/(.{4})(?=.)/g, "$1-"); }
+  function rpc(name, body) {
+    return fetch(SB_URL + "/rest/v1/rpc/" + name, {
       method: "POST",
       headers: { apikey: SB_KEY, "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }).then(function (r) {
-      return r.text().then(function (t) {
-        var j = {};
-        try { j = t ? JSON.parse(t) : {}; } catch (e) {}
-        return { ok: r.ok, status: r.status, j: j };
-      });
-    });
-  }
-  function ensureToken() {
-    if (!session) return Promise.reject(new Error("signed out"));
-    if (session.expires_at * 1000 - Date.now() > 60000) return Promise.resolve(session.access_token);
-    return authCall("token?grant_type=refresh_token", { refresh_token: session.refresh_token }).then(function (x) {
-      if (!x.ok || !x.j.access_token) {
-        if (x.status === 400 || x.status === 401 || x.status === 403) signOutLocal();
-        throw new Error("refresh failed");
-      }
-      setSession(x.j, session.email);
-      return session.access_token;
-    });
-  }
-  function rest(method, path, body, extra) {
-    return ensureToken().then(function (tok) {
-      var h = { apikey: SB_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" };
-      if (extra) for (var k in extra) h[k] = extra[k];
-      return fetch(SB_URL + "/rest/v1/" + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined });
-    }).then(function (r) {
-      if (!r.ok) return r.text().then(function (t) { throw new Error(t || String(r.status)); });
+      if (!r.ok) throw new Error(String(r.status));
       return r.status === 204 ? null : r.text().then(function (t) { return t ? JSON.parse(t) : null; });
     });
   }
-
-  function doSync() {
-    var have = {};
-    cards.forEach(function (c) { have[c.id] = 1; });
-    Object.keys(syncState.synced).forEach(function (id) {
-      if (!have[id]) {
-        if (syncState.del.indexOf(id) < 0) syncState.del.push(id);
-        delete syncState.synced[id];
-      }
-    });
-    return rest("GET", "passes?select=local_id,name,exp,code,uses_left").then(function (rows) {
-      rows = rows || [];
-      var byCode = {}, usedCodes = {};
-      rows.forEach(function (r) { byCode[r.code] = r; });
-      var upserts = [], dels = [], changed = false;
-      cards.forEach(function (c) {
-        var r = c.code ? byCode[c.code] : null;
-        if (r) {
-          usedCodes[c.code] = 1;
-          if (c.id !== r.local_id) { c.id = r.local_id; changed = true; }
-          var was = syncState.synced[c.id];
-          var rs = sig({ name: r.name, exp: r.exp, code: r.code, left: r.uses_left });
-          if (was === undefined) {
-            var m = Math.min(c.left, r.uses_left);
-            if (m !== c.left) { c.left = m; changed = true; }
-            if (sig(c) !== rs) upserts.push(c);
-          } else if (sig(c) !== was) {
-            upserts.push(c);
-          } else if (rs !== was) {
-            c.left = r.uses_left; c.exp = r.exp; c.name = r.name; changed = true;
-          }
-        } else {
-          upserts.push(c);
-        }
-      });
-      var keepIds = {};
-      cards.forEach(function (c) { keepIds[c.id] = 1; });
-      rows.forEach(function (r) {
-        if (usedCodes[r.code]) return;
-        if (syncState.del.indexOf(r.local_id) >= 0 && !keepIds[r.local_id]) { dels.push(r.local_id); return; }
-        cards.push({ id: r.local_id, name: r.name || CARD_NAME, exp: r.exp, code: r.code, left: r.uses_left, img: "", added: Date.now() });
-        changed = true;
-      });
-      var steps = Promise.resolve();
-      if (upserts.length) {
-        steps = steps.then(function () {
-          return rest("POST", "passes?on_conflict=user_id,local_id", upserts.map(function (c) {
-            return { local_id: c.id, name: c.name || CARD_NAME, exp: c.exp, code: c.code || "", uses_left: c.left };
-          }), { Prefer: "resolution=merge-duplicates,return=minimal" });
-        });
-      }
-      if (dels.length) {
-        steps = steps.then(function () { return rest("DELETE", "passes?local_id=in.(" + dels.join(",") + ")", null, { Prefer: "return=minimal" }); });
-      }
-      return steps.then(function () {
-        syncState.del = [];
-        cards.forEach(function (c) { syncState.synced[c.id] = sig(c); });
-        writeJSON(SYNC_KEY, syncState);
-        if (changed) { saveLocal(); render(); }
-      });
-    });
+  function upload(code) {
+    var data = cards.map(function (c) { return { id: c.id, name: c.name, exp: c.exp, code: c.code || "", left: c.left, added: c.added }; });
+    return rpc("save_vault", { p_code: code, p_data: data });
   }
-  function syncNow() {
-    if (!ACCOUNTS_ON || !session) return Promise.resolve();
-    if (syncing) { syncAgain = true; return syncing; }
-    syncMode = "syncing";
-    renderAcct();
-    syncing = doSync().then(function () { syncMode = "ok"; }, function () { syncMode = session ? "offline" : "idle"; }).then(function () {
-      syncing = null;
-      renderAcct();
-      if (syncAgain) { syncAgain = false; return syncNow(); }
+  // Saves run one at a time, so an older copy can't land after a newer one.
+  function pushNow() {
+    if (!restoreCode) return;
+    pushing = pushing.then(function () {
+      backupState = "saving"; renderAcct();
+      return upload(restoreCode).then(function () { backupState = "ok"; setItem(DIRTY_KEY, ""); },
+        function () { backupState = "waiting"; }).then(renderAcct);
     });
-    return syncing;
   }
   function schedulePush() {
-    if (!ACCOUNTS_ON || !session) return;
+    if (!restoreCode) return;
+    setItem(DIRTY_KEY, "1");
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(syncNow, 500);
+    pushTimer = setTimeout(pushNow, 500);
   }
 
   function renderAcct() {
-    var m = document.getElementById("acct-msg"), b = document.getElementById("acct-btn");
-    if (!m || !b) return;
-    if (session) {
-      var t = "Backed up to " + (session.email || "your account") + ".";
-      if (syncMode === "syncing") t = "Saving your passes...";
-      if (syncMode === "offline") t = "Offline. Your changes will back up when you are connected.";
-      m.textContent = t;
-      b.textContent = "Sign out";
+    var m = document.getElementById("acct-msg"), b = document.getElementById("acct-btn"), r = document.getElementById("restore-btn");
+    if (!m || !b || !r) return;
+    if (restoreCode) {
+      m.textContent = backupState === "saving" ? "Saving your passes..." :
+        backupState === "waiting" ? "Not backed up yet. It will try again when you are connected." : "Your passes are backed up.";
+      b.textContent = "Show my restore code";
     } else {
       m.textContent = "Your passes are saved on this phone only.";
-      b.textContent = "Sign in to back up";
+      b.textContent = "Get a restore code";
     }
   }
 
-  function openAuth() {
+  function sheet(title) {
     var ov = el("div", "welcome-ov");
     ov.setAttribute("role", "dialog");
     ov.setAttribute("aria-modal", "true");
-    var outer = el("div", "welcome-card");
-    var body = el("div", "w-scroll");
-    outer.appendChild(body);
-    var btns = el("div", "w-btns");
-    outer.appendChild(btns);
-    ov.appendChild(outer);
-    function closeAuth() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
-    function addBtn(label, cls, fn) {
-      var b = el("button", cls || "", label);
-      b.type = "button";
-      b.addEventListener("click", fn);
-      btns.appendChild(b);
-      return b;
-    }
-    function stepEmail(note) {
-      body.textContent = ""; btns.textContent = "";
-      body.appendChild(el("h2", "", "Back up your passes"));
-      body.appendChild(el("p", "", "Enter your email. We will send you a code to type in. No password needed."));
-      var lab = el("label", "auth-lab", "Email");
-      lab.setAttribute("for", "auth-email");
-      var inp = el("input", "auth-in");
-      inp.id = "auth-email"; inp.type = "email"; inp.setAttribute("inputmode", "email");
-      inp.setAttribute("autocomplete", "email"); inp.setAttribute("autocapitalize", "none"); inp.setAttribute("autocorrect", "off");
-      body.appendChild(lab); body.appendChild(inp);
-      var err = el("p", "auth-err", note || ""); body.appendChild(err);
-      var send = addBtn("Send code", "file-btn", function () {
-        var email = inp.value.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter a full email address."; return; }
-        send.disabled = true; err.textContent = "Sending...";
-        authCall("otp", { email: email, create_user: true }).then(function (x) {
-          if (x.ok) { stepCode(email); return; }
-          send.disabled = false;
-          err.textContent = x.status === 429 ? "Too many tries. Wait a minute and try again." : "Couldn't send the code. Check the email address and try again.";
-        }, function () { send.disabled = false; err.textContent = "No connection. Try again when you are online."; });
-      });
-      addBtn("Cancel", "", closeAuth);
-      inp.focus();
-    }
-    function stepCode(email, note) {
-      body.textContent = ""; btns.textContent = "";
-      body.appendChild(el("h2", "", "Enter your code"));
-      body.appendChild(el("p", "", "We sent a code to " + email + ". It can take a minute. Check your spam folder too."));
-      var lab = el("label", "auth-lab", "Code");
-      lab.setAttribute("for", "auth-code");
-      var inp = el("input", "auth-in");
-      inp.id = "auth-code"; inp.type = "text"; inp.setAttribute("inputmode", "numeric");
-      inp.setAttribute("autocomplete", "one-time-code"); inp.maxLength = 10;
-      body.appendChild(lab); body.appendChild(inp);
-      var err = el("p", "auth-err", note || ""); body.appendChild(err);
-      var go = addBtn("Verify", "file-btn", function () {
-        var code = inp.value.replace(/\s+/g, "");
-        if (!code) { err.textContent = "Enter the code from the email."; return; }
-        go.disabled = true; err.textContent = "Checking...";
-        authCall("verify", { type: "email", email: email, token: code }).then(function (x) {
-          if (x.ok && x.j.access_token) {
-            setSession(x.j, email);
-            closeAuth();
-            renderAcct();
-            syncNow();
-            return;
-          }
-          go.disabled = false;
-          err.textContent = "That code didn't work. Check it, or send a new one.";
-        }, function () { go.disabled = false; err.textContent = "No connection. Try again when you are online."; });
-      });
-      addBtn("Send a new code", "", function () { stepEmail(); });
-      addBtn("Cancel", "", closeAuth);
-      inp.focus();
-    }
+    var outer = el("div", "welcome-card"), body = el("div", "w-scroll"), btns = el("div", "w-btns");
+    outer.appendChild(body); outer.appendChild(btns); ov.appendChild(outer);
+    body.appendChild(el("h2", "", title));
     document.body.appendChild(ov);
-    stepEmail();
+    return {
+      body: body,
+      close: function () { if (ov.parentNode) ov.parentNode.removeChild(ov); },
+      button: function (label, cls, fn) {
+        var b = el("button", cls || "", label);
+        b.type = "button";
+        b.addEventListener("click", fn);
+        btns.appendChild(b);
+        return b;
+      }
+    };
   }
-  // Turn this on once email sign-in is fully set up in Supabase (templates and sender).
-  var ACCOUNTS_ON = false;
+
+  function showCode() {
+    var s = sheet("Your restore code");
+    s.body.appendChild(el("p", "restore-code", pretty(restoreCode)));
+    s.body.appendChild(el("p", "", "Save this somewhere safe, like your notes app. It brings your passes back on a new or cleared phone. Anyone who has it can see your passes, and it can't be recovered if you lose it."));
+    var copy = s.button("Copy code", "file-btn", function () {
+      var fail = function () { copy.textContent = "Couldn't copy. Write it down."; };
+      if (!navigator.clipboard) { fail(); return; }
+      navigator.clipboard.writeText(pretty(restoreCode)).then(function () { copy.textContent = "Copied"; }, fail);
+    });
+    s.button("Done", "", s.close);
+  }
+
+  function createCode() {
+    var b = document.getElementById("acct-btn"), m = document.getElementById("acct-msg");
+    var code = newCode();
+    b.disabled = true; m.textContent = "Making your code...";
+    upload(code).then(function () {
+      restoreCode = code; setItem(CODE_KEY, code);
+      b.disabled = false; backupState = "ok"; renderAcct(); showCode();
+      schedulePush();
+    }, function () {
+      b.disabled = false; m.textContent = "Couldn't make a code. Check your connection and try again.";
+    });
+  }
+
+  function openRestore() {
+    var s = sheet("Restore your passes");
+    var lab = el("label", "auth-lab", "Restore code");
+    lab.setAttribute("for", "restore-in");
+    var inp = el("input", "auth-in");
+    inp.id = "restore-in"; inp.type = "text";
+    inp.setAttribute("autocomplete", "off"); inp.setAttribute("autocapitalize", "characters"); inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
+    var err = el("p", "auth-err", "");
+    s.body.appendChild(lab); s.body.appendChild(inp); s.body.appendChild(err);
+    var go = s.button("Restore", "file-btn", function () {
+      var code = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length !== 16) { err.textContent = "The code is 16 letters and numbers."; return; }
+      go.disabled = true; err.textContent = "Looking...";
+      rpc("load_vault", { p_code: code }).then(function (rows) {
+        if (!rows) { go.disabled = false; err.textContent = "No passes found for that code. Check it and try again."; return; }
+        // Keep passes already on this phone; for the same pass, keep the lower count.
+        rows.forEach(function (r) {
+          var mine = cards.filter(function (c) { return c.id === r.id || (r.code && c.code === r.code); })[0];
+          if (mine) { mine.left = Math.min(mine.left, r.left); return; }
+          cards.push({ id: r.id, name: r.name || CARD_NAME, exp: r.exp, code: r.code, left: r.left, img: "", added: r.added });
+        });
+        restoreCode = code; setItem(CODE_KEY, code);
+        save(); render(); renderAcct(); s.close();
+      }, function () { go.disabled = false; err.textContent = "No connection. Try again when you are online."; });
+    });
+    s.button("Cancel", "", s.close);
+    inp.focus();
+  }
+
   (function () {
-    var b = document.getElementById("acct-btn");
-    if (!b || !ACCOUNTS_ON) return;
-    document.getElementById("acct-sec").hidden = false;
-    b.addEventListener("click", function () { if (session) { signOutLocal(); } else { openAuth(); } });
+    var b = document.getElementById("acct-btn"), r = document.getElementById("restore-btn");
+    if (!b || !r) return;
+    b.addEventListener("click", function () { if (restoreCode) { showCode(); } else { createCode(); } });
+    r.addEventListener("click", openRestore);
     renderAcct();
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) syncNow(); });
-    syncNow();
+    function retry() { if (getItem(DIRTY_KEY)) pushNow(); }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) retry(); });
+    window.addEventListener("online", retry);
+    setTimeout(retry, 0);
   })();
 
   var qrCache = {};
